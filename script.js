@@ -1,13 +1,11 @@
 
 const CREW = [
-  { name: "Antoine Basset",  initials: "AB", role: "Commandant / Développeur",      bio: "À la tête de l'Odyssey IV, il garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
-  { name: "Justin Esquer",    initials: "JE", role: "Scientifique / Développeur",     bio: "Responsable des analyses scientifiques à bord, Esquer décrypte chaque image de Kepler-452c avec passion." },
-  { name: "Léane Alletru",  initials: "LA", role: "Pilote EVA / Créa",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
-  { name: "Lisa Bruno",    initials: "LB", role: "Ingénieure / Créa",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
-  { name: "Beauchamp Eliott",    initials: "BE", role: "Médecin / Créa",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
-  { name: "Louka Kontrec",   initials: "LK", role: "Communications Terra / Créa",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
-  { name: "Paul Pauly",   initials: "PP", role: "Clown du vaisseau / Développeur",   bio: "Il apporte de la joie et de la légèreté à bord, tout en contribuant au développement du vaisseau." },
-
+  { name: "Cdt. E. Ripley",  initials: "AB", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
+  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion." },
+  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
+  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
+  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
+  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
 ];
 
 
@@ -65,7 +63,7 @@ function tick() {
   document.getElementById("année-lumière").textContent =
     lightYears.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) + " a.l.";
   document.getElementById("km").textContent = fmt(9.46e12 * 0.42 + elapsed * SPEED_KMS);
-  document.getElementById("delay").textContent = "4 h 12 min";
+  document.getElementById("delay").textContent = "5 min";
 }
 setInterval(tick, 1000); tick();
 
