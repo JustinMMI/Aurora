@@ -56,7 +56,7 @@ function tick() {
   document.getElementById("année-lumière").textContent =
     lightYears.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) + " a.l.";
   document.getElementById("km").textContent = fmt(9.46e12 * 0.42 + elapsed * SPEED_KMS);
-  document.getElementById("delay").textContent = "5 min";
+  document.getElementById("delay").textContent = "20 min";
 }
 setInterval(tick, 1000); tick();
 
