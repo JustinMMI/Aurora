@@ -59,7 +59,7 @@ function dateLongue(iso) {
 }
 
 const classeStatut = { "Validé": "st-ok", "En attente": "st-wait", "En révision": "st-rev", "Archivé": "st-arch" };
-const classeCat = { "Science": "cat-sci", "Vie à bord": "cat-bord", "Alerte": "cat-alerte", "Communication": "cat-com" };
+const classeCat = { "Science": "cat-sci", "Vie à bord": "cat-bord", "Communication": "cat-com", "Rapport d'incident": "cat-alerte" };
 
 // ---------- Chargement ----------
 async function charger() {

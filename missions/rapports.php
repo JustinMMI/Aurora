@@ -1,14 +1,7 @@
 <?php
-// API du registre des rapports officiels
-//  GET  rapports.php            -> liste des rapports (JSON)
-//  POST rapports.php action=creer     -> ajoute un rapport (mot de passe requis)
-//  POST rapports.php action=supprimer -> supprime un rapport (mot de passe requis)
-
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-// Empreinte du mot de passe de publication (le mot de passe lui-même n'est pas stocké ici).
-// Pour le changer : php -r 'echo password_hash("nouveau-mot-de-passe", PASSWORD_DEFAULT);'
 const MOT_DE_PASSE_HASH = '$2y$10$PBLbfzCOqg71kVAA4WQ4juzncxQ2tyaHqPm1yzX9mHZ.kE4t/kCYO';
 
 const FICHIER = __DIR__ . '/data/rapports.json';
@@ -95,7 +88,7 @@ if ($action === 'creer') {
         'lien'           => lien('lien'),
         'image'          => lien('image'),
     ];
-    array_unshift($rapports, $nouveau); // le plus récent en premier
+    array_unshift($rapports, $nouveau); 
     $reponse = ['ok' => true, 'rapport' => $nouveau];
 
 } elseif ($action === 'supprimer') {
