@@ -108,8 +108,8 @@ CREW.forEach((m) => {
 });
 
 const CATEGORIES_TRANSMISSIONS = [
-  { name: "Communication", label: "COMMUNICATION", feed: document.getElementById("feed-communication"), type: "communication" },
-  { name: "Rapport d'incident", label: "INCIDENT", feed: document.getElementById("feed-incidents"), type: "alerte" },
+  { name: "Communication", label: "COMMUNICATION", feed: document.getElementById("feed-communication"), reportType: "communication", type: "communication" },
+  { name: "Rapport d'incident", label: "INCIDENT", feed: document.getElementById("feed-incidents"), reportType: "incident", type: "alerte" },
 ];
 
 function escapeHtml(value) {
@@ -126,7 +126,7 @@ function formatTransmissionDate(value) {
 
 function renderTransmissionFeed(category, reports) {
   const items = reports
-    .filter((report) => report.categorie === category.name)
+    .filter((report) => report.type === category.reportType)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, 3);
 
@@ -136,12 +136,12 @@ function renderTransmissionFeed(category, reports) {
   }
 
   category.feed.innerHTML = items.map((report, index) => {
-    const summary = String(report.resume || report.contenu || "Résumé non disponible.").replace(/\s+/g, " ").trim();
+    const summary = String(report.description || "Résumé non disponible.").replace(/\s+/g, " ").trim();
     const preview = summary.length > 220 ? `${summary.slice(0, 217).trimEnd()}…` : summary;
     return `
       <li data-type="${category.type}" style="animation-delay: ${index * 80}ms">
         <p class="meta mono"><b>${category.label}</b> · ${formatTransmissionDate(report.date)} · ${escapeHtml(report.reference || "")}</p>
-        <h4>${escapeHtml(report.objet || "Rapport sans titre")}</h4>
+        <h4>${escapeHtml(report.titre || "Rapport sans titre")}</h4>
         <p>${escapeHtml(preview)}</p>
       </li>`;
   }).join("");
