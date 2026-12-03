@@ -87,7 +87,7 @@ CREW.forEach((m) => {
   b.innerHTML = `
     <div class="member-inner">
       <div class="face front">
-        <img src="../assets/images/ID%20Cards/${m.image}" alt="">
+        <img src="assets/images/ID%20Cards/${m.image}" alt="">
       </div>
       <div class="face back">
         <p class="mono">DOSSIER // ${m.initials}</p>
