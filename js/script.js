@@ -180,19 +180,6 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-const burger = document.querySelector(".burger");
-const menu = document.querySelector(".menu");
-burger.addEventListener("click", () => {
-  const open = menu.classList.toggle("open");
-  burger.setAttribute("aria-expanded", open);
-});
-menu.querySelectorAll("a").forEach((a) =>
-  a.addEventListener("click", () => {
-    menu.classList.remove("open");
-    burger.setAttribute("aria-expanded", "false");
-  })
-);
-
 document.getElementById("signup")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const input = document.getElementById("email");

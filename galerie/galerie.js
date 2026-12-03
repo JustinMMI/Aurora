@@ -152,10 +152,3 @@ lightbox.addEventListener("touchend", (e) => {
   addEventListener("resize", resize);
   resize(); draw();
 })();
-
-const burger = $(".burger");
-const menu = $(".menu");
-burger.addEventListener("click", () => {
-  const open = menu.classList.toggle("open");
-  burger.setAttribute("aria-expanded", open);
-});

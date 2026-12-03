@@ -409,13 +409,5 @@ document.querySelectorAll(".doc-dialog").forEach((d) => d.addEventListener("clic
   resize(); draw();
 })();
 
-// ---------- Menu mobile ----------
-const burger = $(".burger");
-const menu = $(".menu");
-burger.addEventListener("click", () => {
-  const open = menu.classList.toggle("open");
-  burger.setAttribute("aria-expanded", open);
-});
-
 majVerrou();
 charger();
