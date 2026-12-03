@@ -1,0 +1,181 @@
+/* =========================================================
+   CCA — Centre de Contrôle Aurora · page d'accueil
+   Les données (équipage, transmissions) sont en haut du fichier
+   pour être modifiées facilement au fil des transmissions.
+   ========================================================= */
+
+// ---------- Données : équipage (à adapter selon le brief) ----------
+const CREW = [
+  { name: "Cdt. E. Ripley",  initials: "ER", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
+  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion." },
+  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
+  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
+  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
+  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
+];
+
+// ---------- Données : transmissions (les plus récentes en premier) ----------
+// Ajouter ici chaque nouvel événement reçu sur la plateforme.
+const TRANSMISSIONS = [
+  { time: "03/12 · 09:45", type: "science", title: "EVT-01 — Premier contact visuel",
+    text: "Premier survol à basse altitude de la zone Alpha terminé. Les premières images haute résolution arrivent : la vallée d'Aurelia apparaît, immense, avec des formations rocheuses stratifiées. À bord, l'émotion est palpable." },
+  { time: "03/12 · 09:00", type: "bord", title: "Activation de la cellule de communication",
+    text: "La mission AURORA entre dans sa phase finale. Notre cellule est activée au sein du CCA pour relayer chaque transmission de l'Odyssey IV au grand public." },
+];
+
+// ---------- Paramètres de mission (fictifs) ----------
+const MISSION_DAYS = 548;          // ~18 mois
+const SPEED_KMS = 61200;           // vitesse simulée en km/s
+const DIST_START_KM = 38_400_000;  // distance restante simulée
+
+/* ========== Fond étoilé ========== */
+(() => {
+  const c = document.getElementById("stars");
+  const ctx = c.getContext("2d");
+  let stars = [];
+  const resize = () => {
+    c.width = innerWidth * devicePixelRatio;
+    c.height = innerHeight * devicePixelRatio;
+    const n = Math.floor((innerWidth * innerHeight) / 3500);
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: Math.random() * 1.3 * devicePixelRatio, s: Math.random() * 0.25 + 0.05,
+      t: Math.random() * Math.PI * 2,
+    }));
+  };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const draw = () => {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const s of stars) {
+      s.t += 0.02; s.y += reduced ? 0 : s.s;
+      if (s.y > c.height) s.y = 0;
+      ctx.globalAlpha = 0.5 + Math.sin(s.t) * 0.4;
+      ctx.fillStyle = "#cfe0ff";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  addEventListener("resize", resize);
+  resize(); draw();
+})();
+
+/* ========== Horloge & télémétrie ========== */
+const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
+const start = performance.now();
+
+function tick() {
+  const d = new Date();
+  document.getElementById("utc").textContent = d.toISOString().slice(11, 19);
+  const elapsed = (performance.now() - start) / 1000;
+  const dist = Math.max(0, DIST_START_KM - elapsed * SPEED_KMS);
+  document.getElementById("distance").textContent = fmt(dist) + " km";
+  document.getElementById("speed").textContent = fmt(SPEED_KMS) + " km/s";
+  document.getElementById("km").textContent = fmt(9.46e12 * 0.42 + elapsed * SPEED_KMS);
+  document.getElementById("delay").textContent = "4 h 12 min";
+}
+setInterval(tick, 1000); tick();
+
+// Compteur animé des jours
+function countUp(el, target, ms = 1600) {
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / ms);
+    el.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+countUp(document.getElementById("days"), MISSION_DAYS);
+
+/* ========== Équipage (cartes retournables) ========== */
+const crewEl = document.getElementById("crew");
+CREW.forEach((m) => {
+  const b = document.createElement("button");
+  b.className = "member reveal";
+  b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `
+    <div class="member-inner">
+      <div class="face front">
+        <div class="avatar mono">${m.initials}</div>
+        <span class="role mono">${m.role.toUpperCase()}</span>
+        <h3>${m.name}</h3>
+      </div>
+      <div class="face back">
+        <p class="mono">DOSSIER // ${m.initials}</p>
+        <p>${m.bio}</p>
+      </div>
+    </div>`;
+  b.addEventListener("click", () => {
+    const on = b.classList.toggle("flipped");
+    b.setAttribute("aria-pressed", on);
+  });
+  crewEl.appendChild(b);
+});
+
+/* ========== Transmissions + filtres ========== */
+const LABELS = { science: "SCIENCE", bord: "VIE À BORD", alerte: "ALERTE" };
+const feed = document.getElementById("feed");
+
+function renderFeed(filter = "all") {
+  feed.innerHTML = "";
+  const list = TRANSMISSIONS.filter((t) => filter === "all" || t.type === filter);
+  if (!list.length) {
+    feed.innerHTML = '<li class="empty mono">> Aucune transmission de ce type pour le moment.</li>';
+    return;
+  }
+  list.forEach((t, i) => {
+    const li = document.createElement("li");
+    li.dataset.type = t.type;
+    li.style.animationDelay = `${i * 80}ms`;
+    li.innerHTML = `
+      <p class="meta mono"><b>${LABELS[t.type]}</b> · ${t.time}</p>
+      <h3>${t.title}</h3>
+      <p>${t.text}</p>`;
+    feed.appendChild(li);
+  });
+}
+document.querySelectorAll(".chip").forEach((chip) =>
+  chip.addEventListener("click", () => {
+    document.querySelector(".chip.active").classList.remove("active");
+    chip.classList.add("active");
+    renderFeed(chip.dataset.filter);
+  })
+);
+renderFeed();
+
+/* ========== Apparition au scroll ========== */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+/* ========== Menu mobile ========== */
+const burger = document.querySelector(".burger");
+const menu = document.querySelector(".menu");
+burger.addEventListener("click", () => {
+  const open = menu.classList.toggle("open");
+  burger.setAttribute("aria-expanded", open);
+});
+menu.querySelectorAll("a").forEach((a) =>
+  a.addEventListener("click", () => {
+    menu.classList.remove("open");
+    burger.setAttribute("aria-expanded", "false");
+  })
+);
+
+/* ========== Formulaire d'alerte ========== */
+document.getElementById("signup").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("email");
+  const msg = document.getElementById("form-msg");
+  if (!input.checkValidity() || !input.value) {
+    msg.textContent = "> ERREUR : adresse e-mail invalide.";
+    msg.className = "form-msg mono err";
+    return;
+  }
+  msg.textContent = "> CANAL OUVERT : vous recevrez les prochaines transmissions.";
+  msg.className = "form-msg mono ok";
+  input.value = "";
+});
