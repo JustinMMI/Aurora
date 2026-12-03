@@ -30,9 +30,19 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
-          listing="$(curl --silent --show-error --fail --insecure --ftp-pasv --user "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$FTP_SERVER/htdocs/")"
-          if [[ -z "$(printf '%s' "$listing" | tr -d '[:space:]')" ]]; then
+          listing="$(curl --silent --show-error --fail --insecure --ftp-pasv --list-only --user "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$FTP_SERVER/htdocs/")"
+          has_site_files=false
+          while IFS= read -r entry; do
+            entry="${entry//$'\r'/}"
+            case "$entry" in
+              ''|.|..|.ftp-deploy-sync-state-*.json|.ftpquota) continue ;;
+            esac
+            has_site_files=true
+            break
+          done <<< "$listing"
+          if [[ "$has_site_files" == false ]]; then
             echo 'empty=true' >> "$GITHUB_OUTPUT"
+            echo 'Only FTP deployment metadata (or no entries) found; treating htdocs as empty.'
           else
             echo 'empty=false' >> "$GITHUB_OUTPUT"
           fi
