@@ -23,7 +23,13 @@ const code = {
   garder: (c) => { try { sessionStorage.setItem("cca-code", c); } catch {} },
   oublier: () => { try { sessionStorage.removeItem("cca-code"); } catch {} },
 };
-const deverrouille = () => code.lire() !== "";
+// En local (Live Server, php -S…) on travaille sans code d'accès.
+const LOCAL = ["localhost", "127.0.0.1", "[::1]", ""].includes(location.hostname);
+const deverrouille = () => LOCAL || code.lire() !== "";
+
+// Sans PHP en local, les rapports sont enregistrés dans le navigateur (localStorage)
+const CLE_LOCALE = "cca-rapports-local";
+const modeNavigateur = () => LOCAL && !serveurOk;
 
 // ---------- Outils ----------
 function esc(t) {
@@ -57,13 +63,19 @@ async function charger() {
     rapports = await rep.json();
     serveurOk = true;
   } catch {
-    try { rapports = await (await fetch(DONNEES, { cache: "no-store" })).json(); } catch { rapports = []; }
     serveurOk = false;
+    let locaux = null;
+    if (LOCAL) { try { locaux = JSON.parse(localStorage.getItem(CLE_LOCALE)); } catch {} }
+    if (Array.isArray(locaux)) rapports = locaux;
+    else { try { rapports = await (await fetch(DONNEES, { cache: "no-store" })).json(); } catch { rapports = []; } }
   }
   rapports.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  $("#etat-base").textContent = serveurOk ? "Base connectée" : "Lecture seule (pas de serveur PHP)";
-  $("#led").className = "led " + (serveurOk ? "on" : "off");
+  $("#etat-base").textContent =
+    serveurOk ? (LOCAL ? "Base connectée · mode local (sans code)" : "Base connectée")
+    : LOCAL ? "Mode local : rapports enregistrés dans ce navigateur uniquement"
+    : "Lecture seule (pas de serveur PHP)";
+  $("#led").className = "led " + (serveurOk || LOCAL ? "on" : "off");
 
   const incidents = rapports.filter((r) => r.type === "incident");
   $("#nb-encours").textContent = incidents.filter((r) => r.statut === "En cours").length;
@@ -157,7 +169,7 @@ function ouvrirRapport(ref) {
       <p class="mono doc-pied">CCA · ${esc(r.reference)}</p>
     </footer>
 
-    ${serveurOk && deverrouille() ? `
+    ${(serveurOk || LOCAL) && deverrouille() ? `
     <section class="doc-admin">
       ${incident ? `
       <form class="form-maj" data-ref="${esc(r.reference)}">
@@ -177,6 +189,7 @@ function ouvrirRapport(ref) {
           </label>
         </div>
         <button class="btn btn-sm" type="submit">Mettre à jour</button>
+        ${r.alerte ? `<button class="btn btn-sm" type="submit"> Déclencher l'alerte </button>` : ""}
         <p class="form-msg mono"></p>
       </form>` : ""}
       <details>
@@ -193,6 +206,7 @@ function ouvrirRapport(ref) {
 
 // ---------- Appels au serveur ----------
 async function envoyer(donnees) {
+  if (modeNavigateur()) return traiterLocalement(donnees);
   donnees.append("code", code.lire());
   const rep = await fetch(API, { method: "POST", body: donnees });
   const json = await rep.json().catch(() => ({ erreur: "Réponse du serveur illisible." }));
@@ -200,6 +214,56 @@ async function envoyer(donnees) {
   if (!rep.ok) throw new Error(json.erreur || "Erreur serveur.");
   return json;
 }
+// même logique que rapports.php, mais dans le navigateur (tests en local)
+function traiterLocalement(donnees) {
+  const v = (cle) => String(donnees.get(cle) ?? "").trim();
+  const maintenant = new Date().toISOString();
+  const action = v("action");
+  let reponse = { ok: true };
+
+  if (action === "creer") {
+    const type = v("type") === "communication" ? "communication" : "incident";
+    const prefixe = type === "incident" ? "INC" : "COM";
+    const dernier = Math.max(0, ...rapports.filter((x) => x.reference.startsWith(prefixe)).map((x) => parseInt(x.reference.slice(4), 10) || 0));
+    const statut = type === "incident" ? (v("statut") === "Résolu" ? "Résolu" : "En cours") : "Publié";
+    if (!v("titre") || !v("nature") || !v("description")) throw new Error("Titre, nature et description sont obligatoires.");
+    if (statut === "Résolu" && !v("resolution")) throw new Error("La résolution est obligatoire pour un incident résolu.");
+    const nouveau = {
+      reference: `${prefixe}-${String(dernier + 1).padStart(4, "0")}`,
+      type,
+      date: v("date") || maintenant,
+      titre: v("titre"),
+      nature: v("nature"),
+      gravite: type === "incident" ? (["faible", "moyenne", "haute"].includes(v("gravite")) ? v("gravite") : "moyenne") : null,
+      statut,
+      description: v("description"),
+      resolution: statut === "Résolu" ? v("resolution") : "",
+      date_resolution: statut === "Résolu" ? maintenant : null,
+      emetteur: v("emetteur") || "Cellule Les Crackathons",
+      historique: [{ date: maintenant, statut, note: "Ouverture du rapport" }],
+    };
+    rapports.unshift(nouveau);
+    reponse.rapport = nouveau;
+  } else if (action === "maj") {
+    const r = rapports.find((x) => x.reference === v("reference"));
+    if (!r) throw new Error("Rapport introuvable.");
+    const statut = v("statut") === "Résolu" ? "Résolu" : "En cours";
+    if (statut === "Résolu") {
+      if (!v("resolution")) throw new Error("La résolution est obligatoire.");
+      r.resolution = v("resolution");
+      if (r.statut !== "Résolu") r.date_resolution = maintenant;
+    }
+    r.statut = statut;
+    r.historique = [...(r.historique || []), { date: maintenant, statut, note: v("note") || (statut === "Résolu" ? "Incident résolu" : "Mise à jour") }];
+    reponse.rapport = r;
+  } else if (action === "supprimer") {
+    rapports = rapports.filter((x) => x.reference !== v("reference"));
+  }
+
+  try { localStorage.setItem(CLE_LOCALE, JSON.stringify(rapports)); } catch {}
+  return reponse;
+}
+
 function message(el, texte, erreur = false) {
   el.textContent = texte ? "> " + texte : "";
   el.className = "form-msg mono" + (erreur ? " err" : "");
@@ -207,10 +271,11 @@ function message(el, texte, erreur = false) {
 
 // ---------- Code d'accès ----------
 function majVerrou() {
-  $("#btn-verrou").hidden = !deverrouille();
+  $("#btn-verrou").hidden = LOCAL || !deverrouille();
 }
 
 $("#btn-nouveau").addEventListener("click", () => {
+  if (LOCAL) return ouvrirFormulaire();
   if (!serveurOk) {
     alerteLectureSeule();
     return;
@@ -253,13 +318,17 @@ const form = $("#form-rapport");
 
 function majFormulaire() {
   const type = form.type.value;
-  const incident = type === "incident";
+
+  const incident = type === "incident" || type === "alerte";
   form.querySelectorAll(".seulement-incident").forEach((el) => (el.hidden = !incident));
-  $("#natures").innerHTML = NATURES[type].map((n) => `<option value="${esc(n)}">`).join("");
+  $("#natures").innerHTML = NATURES[incident ? "incident" : "communication"].map((n) => `<option value="${esc(n)}">`).join("");
   const resolu = incident && form.statut.value === "Résolu";
   form.querySelector(".champ-resolution").hidden = !resolu;
   form.resolution.required = resolu;
 }
+/* const incident = type === "incident" || type === "alerte";
+$("#natures").innerHTML = NATURES[incident ? "incident" : "communication"]
+  .map((n) => `<option value="${esc(n)}">`).join(""); */
 
 function ouvrirFormulaire() {
   form.reset();
@@ -271,6 +340,7 @@ function ouvrirFormulaire() {
 
 form.addEventListener("change", (e) => {
   if (e.target.name === "type" || e.target.name === "statut") majFormulaire();
+  if (e.target.name === "type") { form.gravite.value = form.type.value === "alerte" ? "haute" : "moyenne";}
 });
 
 form.addEventListener("submit", async (e) => {

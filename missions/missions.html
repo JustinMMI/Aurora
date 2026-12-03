@@ -129,16 +129,17 @@
         <legend class="sr-only">Type de rapport</legend>
         <label><input type="radio" name="type" value="incident" checked><span>Rapport d'incident</span></label>
         <label><input type="radio" name="type" value="communication"><span>Communication</span></label>
+        <label><input type="radio" name="type" value="alerte"><span>Déclarer une alerte</span></label>
       </fieldset>
 
       <div class="champs">
         <label class="champ large">Titre *
           <input name="titre" required maxlength="140" placeholder="Ex. Perte de signal pendant 12 minutes">
         </label>
-        <label class="champ">Date et heure *
+        <label class="champ seulement-incident">Date et heure *
           <input name="date" type="datetime-local" required>
         </label>
-        <label class="champ">Nature *
+        <label class="champ seulement-incident">Nature *
           <input name="nature" required maxlength="60" list="natures" placeholder="Choisir ou écrire">
           <datalist id="natures"></datalist>
         </label>
@@ -152,7 +153,7 @@
           </div>
         </fieldset>
 
-        <label class="champ seulement-incident">Statut
+        <label class="champ seulement-incident, seulement-alerte">Statut
           <select name="statut">
             <option>En cours</option>
             <option>Résolu</option>

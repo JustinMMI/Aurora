@@ -48,7 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non a
 
 // --- Toutes les écritures demandent le code ---
 // (on enlève les espaces autour, pour éviter les erreurs de copier-coller)
-if (!password_verify(trim((string)($_POST['code'] ?? '')), CODE_HASH)) {
+// En local (php -S localhost…), pas de code : la requête doit venir de la machine elle-même
+// ET viser localhost. Sur l'hébergement en ligne, ces deux conditions ne sont jamais réunies.
+$en_local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+    && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/', $_SERVER['HTTP_HOST'] ?? '');
+
+if (!$en_local && !password_verify(trim((string)($_POST['code'] ?? '')), CODE_HASH)) {
     sleep(1);
     repondre(['erreur' => 'Code d’accès incorrect.'], 403);
 }
@@ -69,7 +74,9 @@ function trouver(&$rapports, $ref) {
 }
 
 if ($action === 'creer') {
-    $type = choix('type', TYPES, 'incident');
+    $type_saisi = choix('type', array_merge(TYPES, ['alerte']), 'incident');
+    $alerte = $type_saisi === 'alerte';
+    $type = $alerte ? 'incident' : $type_saisi;
     $prefixe = $type === 'incident' ? 'INC' : 'COM';
 
     // numéro suivant pour ce type : INC-0001, INC-0002…
@@ -84,9 +91,10 @@ if ($action === 'creer') {
         'reference'   => sprintf('%s-%04d', $prefixe, $dernier + 1),
         'type'        => $type,
         'date'        => $date,
+        'alerte'      => $alerte,
         'titre'       => texte('titre', 140, true),
         'nature'      => texte('nature', 60, true),
-        'gravite'     => $type === 'incident' ? choix('gravite', GRAVITES, 'moyenne') : null,
+        'gravite'     => $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null,
         'statut'      => $statut,
         'description' => texte('description', 6000, true),
         'resolution'  => $statut === 'Résolu' ? texte('resolution', 3000, true) : '',
