@@ -31,7 +31,7 @@
 
 .tempete-relancer {
   position: fixed; left: 1rem; bottom: 1rem; z-index: 70;
-  color: var(--muted); background: rgba(5, 7, 15, .85); border: 1px solid var(--line);
+  color: var(--muted); background: rgba(0, 11, 65, .9); border: 1px solid var(--line);
 }
 .tempete-relancer:hover { color: #ffb547; border-color: #ffb547; }
 .mode-degrade .tempete-relancer { display: none; }
@@ -102,7 +102,7 @@
 .mode-degrade.secousse .nav { transform: translateX(3px); }
 .dechirure {
   position: fixed; left: 0; right: 0; height: 0; z-index: 65; pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(77,227,255,.35), rgba(255,79,216,.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(134,255,246,.35), rgba(255,200,255,.35), transparent);
   mix-blend-mode: screen;
 }
 .mode-degrade.secousse .dechirure { height: 6px; }

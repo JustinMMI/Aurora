@@ -1,6 +1,7 @@
 
 .galerie-page { max-width: var(--maxw); margin: 0 auto; padding: 3rem clamp(1rem, 4vw, 3rem) 5rem; }
 .back { display: inline-block; font-size: .75rem; color: var(--muted); margin-bottom: 2rem; transition: color .2s; }
+.back:not(.mono) { font-size: 1rem; }
 .back:hover { color: var(--primary); }
 .page-title { font-size: clamp(2.2rem, 5vw, 3.6rem); margin-bottom: 1rem; }
 .gal-head { margin-bottom: 3rem; }
@@ -23,29 +24,30 @@
 .gal-ouvrir:hover img.charge { transform: scale(1.04); }
 
 .gal-item figcaption h2 { font-size: 1.05rem; margin-bottom: .15rem; }
-.gal-item figcaption p { font-size: .7rem; color: var(--muted); }
+.gal-item figcaption p:not(.mono) { font-size: .95rem; color: var(--muted); }
+.gal-item figcaption p.mono { font-size: .7rem; }
 
 .gal-attente {
   position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
   color: var(--muted); font-size: .72rem; letter-spacing: .12em;
   background:
-    repeating-linear-gradient(0deg, rgba(77,227,255,.05) 0 2px, transparent 2px 6px),
-    radial-gradient(circle at 30% 30%, rgba(77,227,255,.12), transparent 60%),
-    radial-gradient(circle at 75% 70%, rgba(255,79,216,.10), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(134,255,246,.05) 0 2px, transparent 2px 6px),
+    radial-gradient(circle at 30% 30%, rgba(134,255,246,.12), transparent 60%),
+    radial-gradient(circle at 75% 70%, rgba(255,200,255,.10), transparent 55%),
     var(--panel);
 }
 .gal-attente-scan {
   position: absolute; left: 0; right: 0; height: 30%; top: -30%;
-  background: linear-gradient(transparent, rgba(77,227,255,.12), transparent);
+  background: linear-gradient(transparent, rgba(134,255,246,.12), transparent);
   animation: scan 3s linear infinite;
 }
 @keyframes scan { to { top: 100%; } }
 
 .lightbox {
   width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: rgba(3, 5, 12, .96); color: var(--text);
+  background: rgba(0, 11, 65, .96); color: var(--text);
 }
-.lightbox::backdrop { background: rgba(3, 5, 12, .9); }
+.lightbox::backdrop { background: rgba(0, 11, 65, .9); }
 .lightbox[open] { display: grid; place-items: center; animation: apparition .3s; }
 @keyframes apparition { from { opacity: 0; } }
 
@@ -66,11 +68,11 @@
 .lb-btn {
   position: fixed; z-index: 2; display: grid; place-items: center;
   width: 48px; height: 48px; border-radius: 50%; cursor: pointer;
-  background: rgba(18, 26, 48, .8); color: var(--text); border: 1px solid var(--line);
-  font-size: 1.6rem; line-height: 1; transition: border-color .2s, color .2s;
+  background: rgba(0, 11, 65, .88); color: var(--text); border: 1px solid var(--line);
+  font-size: 2.16rem; line-height: 1; transition: border-color .2s, color .2s;
 }
 .lb-btn:hover { border-color: var(--primary); color: var(--primary); }
-.lb-fermer { top: 1.2rem; right: 1.2rem; font-size: 1.1rem; }
+.lb-fermer { top: 1.2rem; right: 1.2rem; font-size: 1.49rem; }
 .lb-prec { left: 1.2rem; top: 50%; transform: translateY(-50%); }
 .lb-suiv { right: 1.2rem; top: 50%; transform: translateY(-50%); }
 
