@@ -1,102 +1,97 @@
-name: Deploy Aurora to InfinityFree
+name: Deploy Aurora to hosting
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: aurora-infinityfree-deploy
+  group: aurora-ftp-deploy
   cancel-in-progress: false
 
 jobs:
-  prepare:
+  deploy:
     runs-on: ubuntu-latest
-    outputs:
-      has_files: ${{ steps.stage.outputs.has_files }}
-      file_count: ${{ steps.stage.outputs.file_count }}
     steps:
-      - name: Check out repository history
+      - name: Check out repository
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Stage files changed in this push
-        id: stage
+      - name: Check whether htdocs is empty
+        id: remote
+        shell: bash
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          listing="$(curl --silent --show-error --fail --insecure --ftp-pasv --list-only --user "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$FTP_SERVER/htdocs/")"
+          has_site_files=false
+          while IFS= read -r entry; do
+            entry="${entry//$'\r'/}"
+            case "$entry" in
+              ''|.|..|.ftp-deploy-sync-state-*.json|.ftpquota) continue ;;
+            esac
+            has_site_files=true
+            break
+          done <<< "$listing"
+          if [[ "$has_site_files" == false ]]; then
+            echo 'empty=true' >> "$GITHUB_OUTPUT"
+            echo 'Only FTP deployment metadata (or no entries) found; treating htdocs as empty.'
+          else
+            echo 'empty=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Select files for deployment
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
+          REMOTE_EMPTY: ${{ steps.remote.outputs.empty }}
         run: |
           set -euo pipefail
           mkdir -p .deploy-files
-
-          base_sha="$BEFORE_SHA"
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            base_sha="$(git rev-parse "$HEAD_SHA^" 2>/dev/null || true)"
-          fi
-
-          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
-            mapfile -d '' changed_files < <(git ls-files -z)
+          if [[ "$REMOTE_EMPTY" == "true" ]]; then
+            mapfile -d '' files < <(git ls-files -z)
+            echo 'htdocs is empty: preparing all tracked files.'
           else
-            mapfile -d '' changed_files < <(git diff --name-only --diff-filter=ACMRT -z "$base_sha" "$HEAD_SHA")
+            base_sha="$BEFORE_SHA"
+            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+              base_sha="$(git rev-parse "$HEAD_SHA^" 2>/dev/null || true)"
+            fi
+            if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]] || ! git cat-file -e "$base_sha^{commit}" 2>/dev/null; then
+              mapfile -d '' files < <(git ls-files -z)
+            else
+              mapfile -d '' files < <(git diff --name-only --diff-filter=ACMRT -z "$base_sha" "$HEAD_SHA")
+            fi
+            echo 'htdocs is not empty: preparing only files changed in this push.'
           fi
-
-          staged_count=0
-          for file in "${changed_files[@]}"; do
-            case "$file" in
-              .git/*|.github/*|.gitignore|.gitattributes|.ftp-deploy-sync-state-*.json)
-                continue
-                ;;
-            esac
-
+          for file in "${files[@]}"; do
+            case "$file" in .git/*|.github/*|.gitignore|.gitattributes) continue ;; esac
+            [[ -f "$file" ]] || continue
             mkdir -p ".deploy-files/$(dirname "$file")"
             cp -- "$file" ".deploy-files/$file"
-            staged_count=$((staged_count + 1))
           done
-
-          echo "file_count=$staged_count" >> "$GITHUB_OUTPUT"
-          if ((staged_count > 0)); then
-            echo "has_files=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          if ! find .deploy-files -type f -print -quit | grep -q .; then
+            echo 'No deployable files found.'
+            exit 1
           fi
 
-      - name: Save staged files
-        if: steps.stage.outputs.has_files == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: aurora-deploy-files
-          path: .deploy-files/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
-  deploy:
-    needs: prepare
-    if: needs.prepare.outputs.has_files == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download staged files
-        uses: actions/download-artifact@v4
-        with:
-          name: aurora-deploy-files
-          path: .deploy-files/
-
-      - name: Upload changed files (attempt 1)
-        id: ftp_attempt_1
+      - name: Upload files (attempt 1)
+        id: ftp1
         continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           security: loose
           timeout: 120000
@@ -109,19 +104,19 @@ jobs:
             **/.ftp-deploy-sync-state-*.json
 
       - name: Wait before retry 1
-        if: steps.ftp_attempt_1.outcome == 'failure'
+        if: steps.ftp1.outcome == 'failure'
         run: sleep 20
 
-      - name: Upload changed files (attempt 2)
-        id: ftp_attempt_2
-        if: steps.ftp_attempt_1.outcome == 'failure'
+      - name: Upload files (attempt 2)
+        id: ftp2
+        if: steps.ftp1.outcome == 'failure'
         continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           security: loose
           timeout: 120000
@@ -134,17 +129,17 @@ jobs:
             **/.ftp-deploy-sync-state-*.json
 
       - name: Wait before retry 2
-        if: steps.ftp_attempt_2.outcome == 'failure'
+        if: steps.ftp2.outcome == 'failure'
         run: sleep 40
 
-      - name: Upload changed files (attempt 3)
-        if: steps.ftp_attempt_1.outcome == 'failure' && steps.ftp_attempt_2.outcome == 'failure'
+      - name: Upload files (attempt 3)
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
+          protocol: ftp
           port: 21
           security: loose
           timeout: 120000
