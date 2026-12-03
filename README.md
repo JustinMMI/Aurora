@@ -1,2 +1,2 @@
 # Aurora
-A site web for Les Crackathons
+A site web from Les Crackathons
