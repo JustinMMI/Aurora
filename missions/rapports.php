@@ -44,7 +44,7 @@ function date_iso(?string $date): ?string {
 }
 
 function lire_rapport(PDO $db, int $id): ?array {
-    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur FROM missions WHERE id = ?');
+    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte FROM missions WHERE id = ?');
     $stmt->execute([$id]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$r) return null;
@@ -55,6 +55,7 @@ function lire_rapport(PDO $db, int $id): ?array {
         'titre' => $r['titre'], 'nature' => $r['nature'], 'gravite' => $r['gravite'], 'statut' => $r['statut'],
         'description' => $r['description'], 'resolution' => $r['resolution'] ?? '',
         'date_resolution' => date_iso($r['date_resolution']), 'emetteur' => $r['emetteur'],
+        'alerte' => (bool)$r['alerte'],
         'historique' => array_map(static fn($h) => [
             'date' => date_iso($h['date_evenement']), 'statut' => $h['statut'], 'note' => $h['note'],
         ], $hist->fetchAll(PDO::FETCH_ASSOC)),
@@ -119,11 +120,11 @@ try {
         $gravite = $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null;
         $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
         $dateResolution = $statut === 'Résolu' ? $now : null;
-        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([
             $reference, $type, date_saisie('date'), texte('titre', 140, true), texte('nature', 60, true), $gravite,
             $statut, texte('description', 6000, true), $resolution, $dateResolution,
-            texte('emetteur', 80) ?: 'Cellule Les Crackathons',
+            texte('emetteur', 80) ?: 'Cellule Les Crackathons', $alerte ? 1 : 0,
         ]);
         $id = (int)$db->lastInsertId();
         $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$id, $now, $statut, 'Ouverture du rapport']);
