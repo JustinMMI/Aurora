@@ -111,7 +111,7 @@
 
       const original = noeud.data;
       const lettres = original.split("");
-      const nb = 2 + Math.floor(Math.random() * 4);
+      const nb = 3 + Math.floor(Math.random() * 6);
       for (let k = 0; k < nb; k++) {
         const i = Math.floor(Math.random() * lettres.length);
         if (lettres[i].trim()) lettres[i] = GLYPHES[Math.floor(Math.random() * GLYPHES.length)];
@@ -126,29 +126,41 @@
         if (noeud.data === abime) noeud.data = original;
         el.classList.remove("corrompu");
         delete el.dataset.corrompu;
-      }, 120 + Math.random() * 180);
+      }, 150 + Math.random() * 250);
     }
 
     // ---------- Secousse d'écran ----------
     function secousse() {
-      dechirure.style.top = Math.random() * 90 + "vh";
-      html.classList.add("secousse");
-      setTimeout(() => html.classList.remove("secousse"), 90 + Math.random() * 120);
+      const coup = () => {
+        dechirure.style.top = Math.random() * 90 + "vh";
+        html.classList.add("secousse");
+        setTimeout(() => html.classList.remove("secousse"), 80 + Math.random() * 140);
+      };
+      coup();
+      if (Math.random() < 0.6) setTimeout(coup, 260 + Math.random() * 200); // second à-coup
+      if (Math.random() < 0.3) {
+        // micro-coupure du signal
+        setTimeout(() => {
+          html.classList.add("coupure");
+          setTimeout(() => html.classList.remove("coupure"), 70 + Math.random() * 90);
+        }, 120);
+      }
     }
 
     // ---------- Boucles ----------
     function demarrer() {
       arreter();
       majSignal();
-      minuteries.push(setInterval(majSignal, 1));
+      minuteries.push(setInterval(majSignal, 250));
       if (!reduireAnimations) {
         const boucleCorruption = () => {
           corrompre();
-          minuteries.push(setTimeout(boucleCorruption, 600 + Math.random() * 1));
+          if (Math.random() < 0.5) corrompre(); // parfois deux éléments à la fois
+          minuteries.push(setTimeout(boucleCorruption, 250 + Math.random() * 450));
         };
         const boucleSecousse = () => {
           secousse();
-          minuteries.push(setTimeout(boucleSecousse, 4000 + Math.random() * 7));
+          minuteries.push(setTimeout(boucleSecousse, 1500 + Math.random() * 3000));
         };
         minuteries.push(setTimeout(boucleCorruption, 800));
         minuteries.push(setTimeout(boucleSecousse, 2500));
@@ -157,7 +169,7 @@
     function arreter() {
       minuteries.forEach((m) => { clearTimeout(m); clearInterval(m); });
       minuteries = [];
-      html.classList.remove("secousse");
+      html.classList.remove("secousse", "coupure");
     }
 
     // ---------- Activer / désactiver ----------
