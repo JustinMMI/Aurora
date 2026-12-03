@@ -1,2 +1,14 @@
 # Aurora
-A site web from Les Crackathons
+
+Site de la cellule Les Crackathons. Le journal des missions est servi par `missions/rapports.php` et stocké dans MySQL.
+
+## Base de données
+
+1. Créer une base MySQL vide dans WAMP ou dans VistaPanel ByetHost.
+2. Importer `database.sql` une fois dans cette base. Le script crée les tables, ajoute les rapports présents dans l’ancien JSON et initialise le hash du code d’accès actuel.
+3. Copier `config.example.php` vers `config.php`, puis remplir l’hôte, le nom de base, l’utilisateur et le mot de passe MySQL. `config.php` est ignoré par Git.
+4. Sur ByetHost, créer `config.php` directement dans `htdocs/` avec les identifiants de cette base. Ne jamais committer ce fichier.
+
+Pour le développement local, le `config.php` ignoré du dépôt est déjà configuré pour la base WAMP `aurora`. Ouvrir le site avec WAMP (`http://localhost/Aurora/`) : Live Server ne peut pas exécuter PHP ni joindre l’API.
+
+`database.sql` n’est pas à réimporter après chaque déploiement. Les nouveaux rapports, changements de statut et suppressions sont enregistrés directement par l’API PHP.

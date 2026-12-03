@@ -1,140 +1,168 @@
 <?php
-
+declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-const CODE_HASH = '$2y$10$YYD/ZoXapnJjPZpjpwQizOrwnCQ1ECr.7VBNKfX3wvhxn93PYc932';
-
-const FICHIER = __DIR__ . '/data/rapports.json';
 const TYPES = ['incident', 'communication'];
 const GRAVITES = ['faible', 'moyenne', 'haute'];
 const STATUTS = [
-    'incident'      => ['En cours', 'Résolu'],
+    'incident' => ['En cours', 'Résolu'],
     'communication' => ['Publié'],
 ];
 
-function repondre($donnees, $code = 200) {
+function repondre(array $donnees, int $code = 200): never {
     http_response_code($code);
     echo json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
-function texte($cle, $max, $obligatoire = false) {
+function texte(string $cle, int $max, bool $obligatoire = false): string {
     $valeur = trim((string)($_POST[$cle] ?? ''));
     if ($obligatoire && $valeur === '') repondre(['erreur' => "Le champ « $cle » est obligatoire."], 400);
     if (mb_strlen($valeur) > $max) repondre(['erreur' => "Le champ « $cle » est trop long ($max caractères max)."], 400);
     return $valeur;
 }
 
-function choix($cle, $liste, $defaut) {
+function choix(string $cle, array $liste, string $defaut): string {
     $valeur = (string)($_POST[$cle] ?? $defaut);
     return in_array($valeur, $liste, true) ? $valeur : $defaut;
 }
 
-// date venant du formulaire (format 2079-12-03T09:45) -> ISO, sinon maintenant
-function date_saisie($cle) {
+function date_saisie(string $cle): string {
     $valeur = trim((string)($_POST[$cle] ?? ''));
-    $d = $valeur !== '' ? date_create($valeur) : false;
-    return ($d ?: date_create())->format('c');
+    try {
+        $date = $valeur !== '' ? new DateTimeImmutable($valeur) : new DateTimeImmutable('now');
+    } catch (Throwable $e) {
+        repondre(['erreur' => 'La date fournie est invalide.'], 400);
+    }
+    return $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 }
 
-// --- Lecture ---
+function date_iso(?string $date): ?string {
+    return $date === null ? null : gmdate('Y-m-d\TH:i:s\Z', strtotime($date . ' UTC'));
+}
+
+function lire_rapport(PDO $db, int $id): ?array {
+    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur FROM missions WHERE id = ?');
+    $stmt->execute([$id]);
+    $r = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$r) return null;
+    $hist = $db->prepare('SELECT date_evenement, statut, note FROM mission_history WHERE mission_id = ? ORDER BY id');
+    $hist->execute([$id]);
+    return [
+        'reference' => $r['reference'], 'type' => $r['type'], 'date' => date_iso($r['date_rapport']),
+        'titre' => $r['titre'], 'nature' => $r['nature'], 'gravite' => $r['gravite'], 'statut' => $r['statut'],
+        'description' => $r['description'], 'resolution' => $r['resolution'] ?? '',
+        'date_resolution' => date_iso($r['date_resolution']), 'emetteur' => $r['emetteur'],
+        'historique' => array_map(static fn($h) => [
+            'date' => date_iso($h['date_evenement']), 'statut' => $h['statut'], 'note' => $h['note'],
+        ], $hist->fetchAll(PDO::FETCH_ASSOC)),
+    ];
+}
+
+try {
+    $config = require dirname(__DIR__) . '/config.php';
+    $db = new PDO($config['dsn'], $config['username'], $config['password'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+} catch (Throwable $e) {
+    error_log('Aurora database connection failed: ' . $e->getMessage());
+    repondre(['erreur' => 'La base de données est momentanément indisponible.'], 503);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $rapports = file_exists(FICHIER) ? json_decode(file_get_contents(FICHIER), true) : [];
-    repondre(is_array($rapports) ? $rapports : []);
+    try {
+        $ids = $db->query('SELECT id FROM missions ORDER BY date_rapport DESC, id DESC')->fetchAll(PDO::FETCH_COLUMN);
+        $rapports = [];
+        foreach ($ids as $id) $rapports[] = lire_rapport($db, (int)$id);
+        repondre($rapports);
+    } catch (Throwable $e) {
+        error_log('Aurora report read failed: ' . $e->getMessage());
+        repondre(['erreur' => 'Impossible de charger les rapports.'], 500);
+    }
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non autorisée.'], 405);
 
-// --- Toutes les écritures demandent le code ---
-// (on enlève les espaces autour, pour éviter les erreurs de copier-coller)
-// En local (php -S localhost…), pas de code : la requête doit venir de la machine elle-même
-// ET viser localhost. Sur l'hébergement en ligne, ces deux conditions ne sont jamais réunies.
-$en_local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
-    && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/', $_SERVER['HTTP_HOST'] ?? '');
-
-if (!$en_local && !password_verify(trim((string)($_POST['code'] ?? '')), CODE_HASH)) {
+try {
+    $hash = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'access_code_hash'")->fetchColumn();
+} catch (Throwable $e) {
+    error_log('Aurora settings read failed: ' . $e->getMessage());
+    repondre(['erreur' => 'La configuration de la base est incomplète.'], 503);
+}
+if (!is_string($hash) || !password_verify(trim((string)($_POST['code'] ?? '')), $hash)) {
     sleep(1);
     repondre(['erreur' => 'Code d’accès incorrect.'], 403);
 }
 
-$action = $_POST['action'] ?? '';
+$action = (string)($_POST['action'] ?? '');
 if ($action === 'verifier') repondre(['ok' => true]);
 
-// verrou : deux personnes qui enregistrent en même temps
-if (!is_dir(dirname(FICHIER))) mkdir(dirname(FICHIER), 0755, true);
-$f = fopen(FICHIER, 'c+');
-flock($f, LOCK_EX);
-$rapports = json_decode(stream_get_contents($f), true);
-if (!is_array($rapports)) $rapports = [];
+try {
+    if ($action === 'creer') {
+        // « alerte » = incident de gravité haute
+        $alerte = choix('type', array_merge(TYPES, ['alerte']), 'incident') === 'alerte';
+        $type = $alerte ? 'incident' : choix('type', TYPES, 'incident');
+        $prefix = $type === 'incident' ? 'INC' : 'COM';
+        $db->beginTransaction();
+        $seq = $db->prepare('SELECT next_number FROM mission_sequences WHERE type = ? FOR UPDATE');
+        $seq->execute([$type]);
+        $number = $seq->fetchColumn();
+        if ($number === false) throw new RuntimeException('Mission sequence is missing.');
+        $reference = sprintf('%s-%04d', $prefix, (int)$number);
+        $db->prepare('UPDATE mission_sequences SET next_number = next_number + 1 WHERE type = ?')->execute([$type]);
 
-function trouver(&$rapports, $ref) {
-    foreach ($rapports as $i => $r) if (($r['reference'] ?? '') === $ref) return $i;
-    return -1;
-}
-
-if ($action === 'creer') {
-    $type_saisi = choix('type', array_merge(TYPES, ['alerte']), 'incident');
-    $alerte = $type_saisi === 'alerte';
-    $type = $alerte ? 'incident' : $type_saisi;
-    $prefixe = $type === 'incident' ? 'INC' : 'COM';
-
-    // numéro suivant pour ce type : INC-0001, INC-0002…
-    $dernier = 0;
-    foreach ($rapports as $r) {
-        if (strpos($r['reference'] ?? '', $prefixe) === 0) $dernier = max($dernier, (int)substr($r['reference'], 4));
+        $statut = choix('statut', STATUTS[$type], STATUTS[$type][0]);
+        $now = gmdate('Y-m-d H:i:s');
+        $gravite = $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null;
+        $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
+        $dateResolution = $statut === 'Résolu' ? $now : null;
+        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute([
+            $reference, $type, date_saisie('date'), texte('titre', 140, true), texte('nature', 60, true), $gravite,
+            $statut, texte('description', 6000, true), $resolution, $dateResolution,
+            texte('emetteur', 80) ?: 'Cellule Les Crackathons',
+        ]);
+        $id = (int)$db->lastInsertId();
+        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$id, $now, $statut, 'Ouverture du rapport']);
+        $db->commit();
+        repondre(['ok' => true, 'rapport' => lire_rapport($db, $id)]);
     }
 
-    $statut = choix('statut', STATUTS[$type], STATUTS[$type][0]);
-    $date = date_saisie('date');
-    $nouveau = [
-        'reference'   => sprintf('%s-%04d', $prefixe, $dernier + 1),
-        'type'        => $type,
-        'date'        => $date,
-        'alerte'      => $alerte,
-        'titre'       => texte('titre', 140, true),
-        'nature'      => texte('nature', 60, true),
-        'gravite'     => $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null,
-        'statut'      => $statut,
-        'description' => texte('description', 6000, true),
-        'resolution'  => $statut === 'Résolu' ? texte('resolution', 3000, true) : '',
-        'date_resolution' => $statut === 'Résolu' ? date('c') : null,
-        'emetteur'    => texte('emetteur', 80) ?: 'Cellule Les Crackathons',
-        'historique'  => [['date' => date('c'), 'statut' => $statut, 'note' => 'Ouverture du rapport']],
-    ];
-    array_unshift($rapports, $nouveau);
-    $reponse = ['ok' => true, 'rapport' => $nouveau];
-
-} elseif ($action === 'maj') {
-    $i = trouver($rapports, (string)($_POST['reference'] ?? ''));
-    if ($i < 0) { flock($f, LOCK_UN); fclose($f); repondre(['erreur' => 'Rapport introuvable.'], 404); }
-    $r = &$rapports[$i];
-    $statut = choix('statut', STATUTS[$r['type']], $r['statut']);
-    $note = texte('note', 500);
-    if ($statut === 'Résolu') {
-        $r['resolution'] = texte('resolution', 3000, true);
-        if ($r['statut'] !== 'Résolu') $r['date_resolution'] = date('c');
+    if ($action === 'maj') {
+        $ref = (string)($_POST['reference'] ?? '');
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT id, type, statut FROM missions WHERE reference = ? FOR UPDATE');
+        $stmt->execute([$ref]);
+        $mission = $stmt->fetch();
+        if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Rapport introuvable.'], 404); }
+        $statut = choix('statut', STATUTS[$mission['type']], $mission['statut']);
+        $note = texte('note', 500);
+        $resolution = null;
+        $dateResolution = null;
+        if ($mission['type'] === 'incident' && $statut === 'Résolu') {
+            $resolution = texte('resolution', 3000, true);
+            if ($mission['statut'] !== 'Résolu') $dateResolution = gmdate('Y-m-d H:i:s');
+        }
+        $update = $db->prepare("UPDATE missions SET statut = ?, resolution = CASE WHEN ? IS NULL THEN resolution ELSE ? END, date_resolution = COALESCE(date_resolution, ?) WHERE id = ?");
+        $update->execute([$statut, $resolution, $resolution, $dateResolution, $mission['id']]);
+        $note = $note ?: ($statut === 'Résolu' ? 'Incident résolu' : 'Mise à jour');
+        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$mission['id'], gmdate('Y-m-d H:i:s'), $statut, $note]);
+        $db->commit();
+        repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }
-    $r['statut'] = $statut;
-    $r['historique'][] = ['date' => date('c'), 'statut' => $statut, 'note' => $note ?: ($statut === 'Résolu' ? 'Incident résolu' : 'Mise à jour')];
-    $reponse = ['ok' => true, 'rapport' => $r];
-    unset($r);
 
-} elseif ($action === 'supprimer') {
-    $ref = (string)($_POST['reference'] ?? '');
-    $rapports = array_values(array_filter($rapports, fn($r) => ($r['reference'] ?? '') !== $ref));
-    $reponse = ['ok' => true];
-
-} else {
-    flock($f, LOCK_UN); fclose($f);
+    if ($action === 'supprimer') {
+        $stmt = $db->prepare('DELETE FROM missions WHERE reference = ?');
+        $stmt->execute([(string)($_POST['reference'] ?? '')]);
+        if (!$stmt->rowCount()) repondre(['erreur' => 'Rapport introuvable.'], 404);
+        repondre(['ok' => true]);
+    }
     repondre(['erreur' => 'Action inconnue.'], 400);
+} catch (Throwable $e) {
+    if ($db->inTransaction()) $db->rollBack();
+    error_log('Aurora report write failed: ' . $e->getMessage());
+    repondre(['erreur' => 'Impossible d’enregistrer le rapport.'], 500);
 }
-
-ftruncate($f, 0);
-rewind($f);
-fwrite($f, json_encode($rapports, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-fflush($f);
-flock($f, LOCK_UN);
-fclose($f);
-
-repondre($reponse);
