@@ -1,21 +1,16 @@
-/* =========================================================
-   CCA — Centre de Contrôle Aurora · page d'accueil
-   Les données (équipage, transmissions) sont en haut du fichier
-   pour être modifiées facilement au fil des transmissions.
-   ========================================================= */
 
-// ---------- Données : équipage (à adapter selon le brief) ----------
 const CREW = [
-  { name: "Cdt. E. Ripley",  initials: "ER", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
-  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion." },
-  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
-  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
-  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
-  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
+  { name: "Antoine Basset",  initials: "AB", role: "Commandant / Développeur",      bio: "À la tête de l'Odyssey IV, il garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
+  { name: "Justin Esquer",    initials: "JE", role: "Scientifique / Développeur",     bio: "Responsable des analyses scientifiques à bord, Esquer décrypte chaque image de Kepler-452c avec passion." },
+  { name: "Léane Alletru",  initials: "LA", role: "Pilote EVA / Créa",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
+  { name: "Lisa Bruno",    initials: "LB", role: "Ingénieure / Créa",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
+  { name: "Beauchamp Eliott",    initials: "BE", role: "Médecin / Créa",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
+  { name: "Louka Kontrec",   initials: "LK", role: "Communications Terra / Créa",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
+  { name: "Paul Pauly",   initials: "PP", role: "Clown du vaisseau / Développeur",   bio: "Il apporte de la joie et de la légèreté à bord, tout en contribuant au développement du vaisseau." },
+
 ];
 
-// ---------- Données : transmissions (les plus récentes en premier) ----------
-// Ajouter ici chaque nouvel événement reçu sur la plateforme.
+
 const TRANSMISSIONS = [
   { time: "03/12 · 09:45", type: "science", title: "EVT-01 — Premier contact visuel",
     text: "Premier survol à basse altitude de la zone Alpha terminé. Les premières images haute résolution arrivent : la vallée d'Aurelia apparaît, immense, avec des formations rocheuses stratifiées. À bord, l'émotion est palpable." },
@@ -23,12 +18,11 @@ const TRANSMISSIONS = [
     text: "La mission AURORA entre dans sa phase finale. Notre cellule est activée au sein du CCA pour relayer chaque transmission de l'Odyssey IV au grand public." },
 ];
 
-// ---------- Paramètres de mission (fictifs) ----------
-const MISSION_DAYS = 548;          // ~18 mois
-const SPEED_KMS = 61200;           // vitesse simulée en km/s
-const DIST_START_KM = 38_400_000;  // distance restante simulée
+const MISSION_DAYS = 548;
+const SPEED_KMS = 61200;
+const DISTANCE_START_LIGHT_YEARS = 1400;
+const KM_PER_LIGHT_YEAR = 9.461e12;
 
-/* ========== Fond étoilé ========== */
 (() => {
   const c = document.getElementById("stars");
   const ctx = c.getContext("2d");
@@ -59,7 +53,6 @@ const DIST_START_KM = 38_400_000;  // distance restante simulée
   resize(); draw();
 })();
 
-/* ========== Horloge & télémétrie ========== */
 const fmt = (n) => Math.round(n).toLocaleString("fr-FR");
 const start = performance.now();
 
@@ -67,15 +60,15 @@ function tick() {
   const d = new Date();
   document.getElementById("utc").textContent = d.toISOString().slice(11, 19);
   const elapsed = (performance.now() - start) / 1000;
-  const dist = Math.max(0, DIST_START_KM - elapsed * SPEED_KMS);
-  document.getElementById("distance").textContent = fmt(dist) + " km";
+  const lightYears = Math.max(0, DISTANCE_START_LIGHT_YEARS - elapsed * SPEED_KMS / KM_PER_LIGHT_YEAR);
   document.getElementById("speed").textContent = fmt(SPEED_KMS) + " km/s";
+  document.getElementById("année-lumière").textContent =
+    lightYears.toLocaleString("fr-FR", { maximumFractionDigits: 6 }) + " a.l.";
   document.getElementById("km").textContent = fmt(9.46e12 * 0.42 + elapsed * SPEED_KMS);
   document.getElementById("delay").textContent = "4 h 12 min";
 }
 setInterval(tick, 1000); tick();
 
-// Compteur animé des jours
 function countUp(el, target, ms = 1600) {
   const t0 = performance.now();
   const step = (t) => {
@@ -87,7 +80,6 @@ function countUp(el, target, ms = 1600) {
 }
 countUp(document.getElementById("days"), MISSION_DAYS);
 
-/* ========== Équipage (cartes retournables) ========== */
 const crewEl = document.getElementById("crew");
 CREW.forEach((m) => {
   const b = document.createElement("button");
@@ -112,7 +104,6 @@ CREW.forEach((m) => {
   crewEl.appendChild(b);
 });
 
-/* ========== Transmissions + filtres ========== */
 const LABELS = { science: "SCIENCE", bord: "VIE À BORD", alerte: "ALERTE" };
 const feed = document.getElementById("feed");
 
@@ -143,7 +134,6 @@ document.querySelectorAll(".chip").forEach((chip) =>
 );
 renderFeed();
 
-/* ========== Apparition au scroll ========== */
 const io = new IntersectionObserver((entries) => {
   entries.forEach((e) => {
     if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
@@ -151,7 +141,6 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-/* ========== Menu mobile ========== */
 const burger = document.querySelector(".burger");
 const menu = document.querySelector(".menu");
 burger.addEventListener("click", () => {
@@ -165,7 +154,6 @@ menu.querySelectorAll("a").forEach((a) =>
   })
 );
 
-/* ========== Formulaire d'alerte ========== */
 document.getElementById("signup").addEventListener("submit", (e) => {
   e.preventDefault();
   const input = document.getElementById("email");

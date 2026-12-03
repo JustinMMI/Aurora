@@ -29,7 +29,7 @@ a { color: inherit; text-decoration: none; }
 
 #stars { position: fixed; inset: 0; z-index: -1; }
 
-/* ---------- Status bar ---------- */
+
 .statusbar {
   display: flex; gap: .8rem; align-items: center; justify-content: center;
   font-size: .72rem; color: var(--muted);
@@ -39,7 +39,7 @@ a { color: inherit; text-decoration: none; }
 .statusbar .sep { opacity: .4; }
 @keyframes pulse { 50% { opacity: .3; } }
 
-/* ---------- Nav ---------- */
+
 .nav {
   position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; justify-content: space-between;
@@ -60,7 +60,7 @@ a { color: inherit; text-decoration: none; }
 .burger[aria-expanded="true"] span:first-child { top: 11px; transform: rotate(45deg); }
 .burger[aria-expanded="true"] span:last-child { bottom: 11px; transform: rotate(-45deg); }
 
-/* ---------- Buttons ---------- */
+
 .btn {
   display: inline-block; padding: .85rem 1.5rem; border-radius: 999px; border: 0; cursor: pointer;
   font: 600 .95rem "Space Grotesk", sans-serif; color: #04101a;
@@ -73,7 +73,7 @@ a { color: inherit; text-decoration: none; }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
 .btn-ghost:hover { border-color: var(--primary); box-shadow: none; }
 
-/* ---------- Hero ---------- */
+
 .hero {
   max-width: var(--maxw); margin: 0 auto;
   min-height: 82vh; display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center;
@@ -87,26 +87,27 @@ h1 { font-size: clamp(2.4rem, 5.5vw, 4.4rem); line-height: 1.05; margin-bottom: 
 .cta { display: flex; gap: 1rem; flex-wrap: wrap; }
 
 .hero-visual { position: relative; display: grid; place-items: center; }
-.planet {
-  width: min(380px, 70vw); aspect-ratio: 1; border-radius: 50%; position: relative;
-  background:
-    radial-gradient(circle at 30% 30%, #6ff3ff 0%, #2a6fb5 35%, #1a2357 65%, #0a0d24 100%);
-  box-shadow: inset -40px -30px 80px rgba(0,0,0,.7), 0 0 80px rgba(77, 227, 255, .25);
-  animation: float 8s ease-in-out infinite;
+
+.planet-3d {
+  position: relative; width: min(560px, 90vw); aspect-ratio: 1;
+  cursor: grab; touch-action: pan-y;
 }
-.planet::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: repeating-linear-gradient(-20deg, transparent 0 18px, rgba(255,255,255,.05) 18px 26px);
-  mix-blend-mode: overlay;
+.planet-3d:active { cursor: grabbing; }
+.planet-3d canvas { position: relative; z-index: 1; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity 1s; }
+.planet-3d.loaded canvas { opacity: 1; }
+.planet-glow {
+  position: absolute; inset: 10%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle, rgba(255, 79, 216, .22), rgba(77, 227, 255, .08) 45%, transparent 70%);
+  filter: blur(10px);
 }
-.planet-glow { position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 79, 216, .18), transparent 60%); z-index: -1; }
-.orbit {
-  position: absolute; inset: -18%; border: 1px dashed rgba(77, 227, 255, .3); border-radius: 50%;
-  transform: rotateX(70deg) rotateZ(0); animation: spin 18s linear infinite;
+
+.planet-fallback {
+  position: absolute; inset: 28%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle at 30% 30%, #ffd39a 0%, #f08a4b 35%, #8a3d7a 70%, #2a1240 100%);
+  box-shadow: inset -30px -20px 60px rgba(0,0,0,.6);
+  transition: opacity .8s;
 }
-.ship { position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
-@keyframes spin { to { transform: rotateX(70deg) rotateZ(360deg); } }
-@keyframes float { 50% { transform: translateY(-12px); } }
+.planet-3d.loaded .planet-fallback { opacity: 0; }
 
 .hud {
   position: absolute; bottom: -10px; right: 0;
@@ -118,16 +119,17 @@ h1 { font-size: clamp(2.4rem, 5.5vw, 4.4rem); line-height: 1.05; margin-bottom: 
 .hud span { color: var(--muted); }
 .hud b { color: var(--primary); font-weight: 600; }
 
-/* ---------- Telemetry ---------- */
+
 .telemetry {
   max-width: var(--maxw); margin: 0 auto 2rem; padding: 0 clamp(1rem, 4vw, 3rem);
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
 }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.3rem; }
 .tile span { display: block; font-size: .7rem; color: var(--muted); margin-bottom: .4rem; }
-.tile b { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.tile { min-width: 0; }
+.tile b { display: block; font-size: clamp(1.2rem, 4.5vw, 1.8rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-/* ---------- Sections ---------- */
+
 .section { max-width: var(--maxw); margin: 0 auto; padding: 5rem clamp(1rem, 4vw, 3rem); }
 h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 1rem; }
 .sub { color: var(--muted); margin-bottom: 2rem; }
@@ -141,11 +143,11 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .card h3 { margin-bottom: .5rem; }
 .card p { color: var(--muted); }
 
-/* Reveal on scroll */
+
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s; }
 .reveal.visible { opacity: 1; transform: none; }
 
-/* ---------- Crew ---------- */
+
 .crew { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
 .member {
   perspective: 1000px; height: 230px; cursor: pointer; background: none; border: 0; color: inherit; font: inherit; text-align: left;
@@ -169,7 +171,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .face.back p { color: var(--muted); font-size: .95rem; }
 .face.back .mono { font-size: .7rem; color: var(--primary); margin-bottom: .6rem; }
 
-/* ---------- Feed ---------- */
+
 .filters { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1.5rem 0 2rem; }
 .chip {
   background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
@@ -193,7 +195,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .feed p { color: var(--muted); max-width: 46rem; }
 @keyframes fadeIn { from { opacity: 0; transform: translateX(-8px); } }
 
-/* ---------- Cellule ---------- */
+
 .split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: center; }
 .split p { color: var(--muted); margin-bottom: 1rem; }
 .split p strong { color: var(--text); }
@@ -204,7 +206,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 }
 .services span { color: var(--primary); font-size: .75rem; }
 
-/* ---------- Newsletter ---------- */
+
 .newsletter {
   text-align: center; margin-bottom: 4rem;
   background: linear-gradient(135deg, rgba(77,227,255,.08), rgba(255,79,216,.08));
@@ -221,7 +223,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .form-msg.err { color: var(--warn); }
 .form-msg.ok { color: var(--ok); }
 
-/* ---------- Footer ---------- */
+
 .footer { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
 .footer .mono { font-size: .72rem; margin-bottom: .3rem; color: var(--primary); }
 .footer p { margin-bottom: .25rem; }
@@ -229,7 +231,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .feed .empty { color: var(--muted); font-style: italic; }
 .feed .empty::before { display: none; }
 
-/* ---------- Responsive ---------- */
+
 @media (max-width: 900px) {
   .hero, .split { grid-template-columns: 1fr; }
   .hero { text-align: left; min-height: auto; }

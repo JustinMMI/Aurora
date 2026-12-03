@@ -13,7 +13,6 @@
 <body>
   <canvas id="stars" aria-hidden="true"></canvas>
 
-  <!-- ===== Bandeau statut ===== -->
   <div class="statusbar mono">
     <span class="dot"></span>
     <span>LIAISON ODYSSEY IV : <strong class="ok">ACTIVE</strong></span>
@@ -23,7 +22,6 @@
     <span class="hide-sm">DÉLAI SIGNAL : <span id="delay">--</span></span>
   </div>
 
-  <!-- ===== Navigation ===== -->
   <header class="nav">
     <a href="#top" class="logo">
       <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
@@ -44,7 +42,6 @@
   </header>
 
   <main id="top">
-    <!-- ===== HERO ===== -->
     <section class="hero">
       <div class="hero-text">
         <p class="tag mono">// MISSION AURORA · ODYSSEY IV · 2079</p>
@@ -56,20 +53,19 @@
         </div>
       </div>
 
-      <div class="hero-visual" aria-hidden="true">
-        <div class="planet">
+      <div class="hero-visual">
+        <div class="planet-3d" id="planet3d">
           <div class="planet-glow"></div>
-          <div class="orbit"><div class="ship"></div></div>
+          <div class="planet-fallback"></div>
         </div>
         <div class="hud mono">
-          <div><span>CIBLE</span><b>KEPLER-452c</b></div>
-          <div><span>DISTANCE CIBLE</span><b id="distance">—</b></div>
-          <div><span>VITESSE</span><b id="speed">—</b></div>
+          <div><span>Cible</span><b>KEPLER-452c</b></div>
+          <div><span>Année_Lumière</span><b id="année-lumière">0</b></div>
+          <div><span>Vitesse</span><b id="speed">—</b></div>
         </div>
       </div>
     </section>
 
-    <!-- ===== Télémétrie ===== -->
     <section class="telemetry" aria-label="Télémétrie de la mission">
       <div class="tile"><span class="mono">JOURS DE MISSION</span><b id="days">0</b></div>
       <div class="tile"><span class="mono">ASTRONAUTES</span><b>6</b></div>
@@ -77,7 +73,6 @@
       <div class="tile"><span class="mono">ÉTAT DE L'ÉQUIPAGE</span><b class="ok">NOMINAL</b></div>
     </section>
 
-    <!-- ===== La mission ===== -->
     <section id="mission" class="section">
       <p class="tag mono">// 01 — LA MISSION</p>
       <h2>AURORA : l'Odyssey IV aux portes de Kepler-452c</h2>
@@ -100,7 +95,6 @@
       </div>
     </section>
 
-    <!-- ===== Équipage ===== -->
     <section id="equipage" class="section">
       <p class="tag mono">// 02 — L'ÉQUIPAGE</p>
       <h2>Les six d'Odyssey IV</h2>
@@ -108,7 +102,6 @@
       <div class="crew" id="crew"></div>
     </section>
 
-    <!-- ===== Transmissions ===== -->
     <section id="transmissions" class="section">
       <p class="tag mono">// 03 — JOURNAL DES TRANSMISSIONS</p>
       <h2>En direct de l'Odyssey IV</h2>
@@ -121,7 +114,6 @@
       <ol class="feed" id="feed"></ol>
     </section>
 
-    <!-- ===== La cellule ===== -->
     <section id="a-propos" class="section split">
       <div>
         <p class="tag mono">// 04 — À PROPOS DE NOTRE CELLULE</p>
@@ -137,17 +129,6 @@
       </ul>
     </section>
 
-    <!-- ===== Newsletter / contact ===== -->
-    <section id="contact" class="section newsletter">
-      <h2>Ne manquez aucun signal</h2>
-      <p>Recevez une alerte à chaque nouvelle transmission de l'Odyssey IV.</p>
-      <form id="signup" novalidate>
-        <label for="email" class="sr-only">Adresse e-mail</label>
-        <input type="email" id="email" placeholder="votre@email.fr" required>
-        <button class="btn" type="submit">M'abonner</button>
-      </form>
-      <p class="form-msg mono" id="form-msg" role="status"></p>
-    </section>
   </main>
 
   <footer class="footer">
@@ -157,6 +138,15 @@
     <p class="mono small">© 2026 · Tous droits réservés · Images : créations de l'équipe</p>
   </footer>
 
-  <script src="script.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="planete.js?v=4"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
