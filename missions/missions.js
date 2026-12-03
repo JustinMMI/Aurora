@@ -157,7 +157,6 @@ function ouvrirRapport(ref) {
     <details class="doc-admin">
       <summary class="mono">Supprimer ce rapport</summary>
       <form class="admin-form" data-ref="${esc(r.reference)}">
-        <input type="password" name="mot_de_passe" placeholder="Code d'accès" required autocomplete="current-password">
         <button class="btn btn-sm btn-danger" type="submit">Supprimer définitivement</button>
         <p class="form-msg mono"></p>
       </form>

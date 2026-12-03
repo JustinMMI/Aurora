@@ -2,10 +2,9 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-const MOT_DE_PASSE_HASH = '$2y$10$PBLbfzCOqg71kVAA4WQ4juzncxQ2tyaHqPm1yzX9mHZ.kE4t/kCYO';
 
 const FICHIER = __DIR__ . '/data/rapports.json';
-const CATEGORIES = ['Science', 'Vie à bord', 'Alerte', 'Communication'];
+const CATEGORIES = ['Science', 'Vie à bord', 'Communication', 'Rapport d\'incident'];
 const CLASSIFICATIONS = ['Public', 'Restreint', 'Confidentiel'];
 const STATUTS = ['Validé', 'En attente', 'En révision', 'Archivé'];
 
@@ -52,11 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     repondre(['erreur' => 'Méthode non autorisée.'], 405);
 }
 
-// --- Écriture : vérification du mot de passe ---
-if (!password_verify((string)($_POST['mot_de_passe'] ?? ''), MOT_DE_PASSE_HASH)) {
-    sleep(1); // ralentit les essais au hasard
-    repondre(['erreur' => 'Code d’accès incorrect.'], 403);
-}
+// --- Écriture ---
 
 // on verrouille le fichier pendant l'écriture (deux personnes qui publient en même temps)
 if (!is_dir(dirname(FICHIER))) mkdir(dirname(FICHIER), 0755, true);
