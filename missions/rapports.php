@@ -1,23 +1,23 @@
 <?php
+
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
+const CODE_HASH = '$2y$10$YYD/ZoXapnJjPZpjpwQizOrwnCQ1ECr.7VBNKfX3wvhxn93PYc932';
 
 const FICHIER = __DIR__ . '/data/rapports.json';
-const CATEGORIES = ['Science', 'Vie à bord', 'Communication', 'Rapport d\'incident'];
-const CLASSIFICATIONS = ['Public', 'Restreint', 'Confidentiel'];
-const STATUTS = ['Validé', 'En attente', 'En révision', 'Archivé'];
+const TYPES = ['incident', 'communication'];
+const GRAVITES = ['faible', 'moyenne', 'haute'];
+const STATUTS = [
+    'incident'      => ['En cours', 'Résolu'],
+    'communication' => ['Publié'],
+];
 
 function repondre($donnees, $code = 200) {
     http_response_code($code);
     echo json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
-}
-
-function lire_rapports() {
-    if (!file_exists(FICHIER)) return [];
-    $contenu = json_decode(file_get_contents(FICHIER), true);
-    return is_array($contenu) ? $contenu : [];
 }
 
 function texte($cle, $max, $obligatoire = false) {
@@ -32,59 +32,85 @@ function choix($cle, $liste, $defaut) {
     return in_array($valeur, $liste, true) ? $valeur : $defaut;
 }
 
-// lien accepté seulement s'il commence par http(s):// ou est un chemin du site
-function lien($cle) {
-    $valeur = texte($cle, 500);
-    if ($valeur === '') return '';
-    if (!preg_match('#^(https?://|\.\./|/|assets/)#i', $valeur)) {
-        repondre(['erreur' => "Le lien « $cle » doit commencer par http:// ou https://."], 400);
-    }
-    return $valeur;
+// date venant du formulaire (format 2079-12-03T09:45) -> ISO, sinon maintenant
+function date_saisie($cle) {
+    $valeur = trim((string)($_POST[$cle] ?? ''));
+    $d = $valeur !== '' ? date_create($valeur) : false;
+    return ($d ?: date_create())->format('c');
 }
 
 // --- Lecture ---
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    repondre(lire_rapports());
+    $rapports = file_exists(FICHIER) ? json_decode(file_get_contents(FICHIER), true) : [];
+    repondre(is_array($rapports) ? $rapports : []);
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non autorisée.'], 405);
+
+// --- Toutes les écritures demandent le code ---
+// (on enlève les espaces autour, pour éviter les erreurs de copier-coller)
+if (!password_verify(trim((string)($_POST['code'] ?? '')), CODE_HASH)) {
+    sleep(1);
+    repondre(['erreur' => 'Code d’accès incorrect.'], 403);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    repondre(['erreur' => 'Méthode non autorisée.'], 405);
-}
+$action = $_POST['action'] ?? '';
+if ($action === 'verifier') repondre(['ok' => true]);
 
-// --- Écriture ---
-
-// on verrouille le fichier pendant l'écriture (deux personnes qui publient en même temps)
+// verrou : deux personnes qui enregistrent en même temps
 if (!is_dir(dirname(FICHIER))) mkdir(dirname(FICHIER), 0755, true);
 $f = fopen(FICHIER, 'c+');
 flock($f, LOCK_EX);
 $rapports = json_decode(stream_get_contents($f), true);
 if (!is_array($rapports)) $rapports = [];
 
-$action = $_POST['action'] ?? '';
+function trouver(&$rapports, $ref) {
+    foreach ($rapports as $i => $r) if (($r['reference'] ?? '') === $ref) return $i;
+    return -1;
+}
 
 if ($action === 'creer') {
-    // numéro suivant : RPT-0001, RPT-0002...
+    $type = choix('type', TYPES, 'incident');
+    $prefixe = $type === 'incident' ? 'INC' : 'COM';
+
+    // numéro suivant pour ce type : INC-0001, INC-0002…
     $dernier = 0;
     foreach ($rapports as $r) {
-        $dernier = max($dernier, (int)substr($r['reference'] ?? '', 4));
+        if (strpos($r['reference'] ?? '', $prefixe) === 0) $dernier = max($dernier, (int)substr($r['reference'], 4));
     }
 
+    $statut = choix('statut', STATUTS[$type], STATUTS[$type][0]);
+    $date = date_saisie('date');
     $nouveau = [
-        'reference'      => sprintf('RPT-%04d', $dernier + 1),
-        'date'           => date('c'),
-        'objet'          => texte('objet', 140, true),
-        'categorie'      => choix('categorie', CATEGORIES, 'Communication'),
-        'classification' => choix('classification', CLASSIFICATIONS, 'Public'),
-        'statut'         => choix('statut', STATUTS, 'En attente'),
-        'mission'        => strtoupper(texte('mission', 20)),
-        'emetteur'       => texte('emetteur', 80) ?: 'Cellule Les Crackathons',
-        'resume'         => texte('resume', 400),
-        'contenu'        => texte('contenu', 8000, true),
-        'lien'           => lien('lien'),
-        'image'          => lien('image'),
+        'reference'   => sprintf('%s-%04d', $prefixe, $dernier + 1),
+        'type'        => $type,
+        'date'        => $date,
+        'titre'       => texte('titre', 140, true),
+        'nature'      => texte('nature', 60, true),
+        'gravite'     => $type === 'incident' ? choix('gravite', GRAVITES, 'moyenne') : null,
+        'statut'      => $statut,
+        'description' => texte('description', 6000, true),
+        'resolution'  => $statut === 'Résolu' ? texte('resolution', 3000, true) : '',
+        'date_resolution' => $statut === 'Résolu' ? date('c') : null,
+        'emetteur'    => texte('emetteur', 80) ?: 'Cellule Les Crackathons',
+        'historique'  => [['date' => date('c'), 'statut' => $statut, 'note' => 'Ouverture du rapport']],
     ];
-    array_unshift($rapports, $nouveau); 
+    array_unshift($rapports, $nouveau);
     $reponse = ['ok' => true, 'rapport' => $nouveau];
+
+} elseif ($action === 'maj') {
+    $i = trouver($rapports, (string)($_POST['reference'] ?? ''));
+    if ($i < 0) { flock($f, LOCK_UN); fclose($f); repondre(['erreur' => 'Rapport introuvable.'], 404); }
+    $r = &$rapports[$i];
+    $statut = choix('statut', STATUTS[$r['type']], $r['statut']);
+    $note = texte('note', 500);
+    if ($statut === 'Résolu') {
+        $r['resolution'] = texte('resolution', 3000, true);
+        if ($r['statut'] !== 'Résolu') $r['date_resolution'] = date('c');
+    }
+    $r['statut'] = $statut;
+    $r['historique'][] = ['date' => date('c'), 'statut' => $statut, 'note' => $note ?: ($statut === 'Résolu' ? 'Incident résolu' : 'Mise à jour')];
+    $reponse = ['ok' => true, 'rapport' => $r];
+    unset($r);
 
 } elseif ($action === 'supprimer') {
     $ref = (string)($_POST['reference'] ?? '');

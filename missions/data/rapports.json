@@ -1,16 +1,34 @@
 [
   {
-    "reference": "RPT-0001",
-    "date": "2026-12-03T11:00:00+01:00",
-    "objet": "Mise en ligne du site vitrine du CCA",
-    "categorie": "Communication",
-    "classification": "Public",
-    "statut": "En attente",
-    "mission": "SOC-03",
+    "reference": "INC-0001",
+    "type": "incident",
+    "date": "2026-12-03T15:30:00+01:00",
+    "titre": "Tempête solaire : liaison avec l'Odyssey IV dégradée",
+    "nature": "Perte de liaison",
+    "gravite": "haute",
+    "statut": "En cours",
+    "description": "Une éjection de masse coronale perturbe les communications entre le Centre de Contrôle Aurora et l'Odyssey IV.\n\nLes transmissions arrivent incomplètes et une partie des paquets de données est perdue. Le site de la cellule passe en mode dégradé tant que la liaison n'est pas rétablie.",
+    "resolution": "",
+    "date_resolution": null,
     "emetteur": "Cellule Les Crackathons",
-    "resume": "La page d'accueil du site de la cellule est en ligne : mission AURORA, équipage de l'Odyssey IV et journal des transmissions.",
-    "contenu": "La cellule de communication Les Crackathons a livré la page d'accueil de son site.\n\nElle présente la mission AURORA, les six membres de l'équipage de l'Odyssey IV et le journal des transmissions reçues par le Centre de Contrôle Aurora. Une représentation 3D de la planète accompagne la section d'introduction.\n\nLe site sera mis à jour au fil des prochaines transmissions.",
-    "lien": "../index/index.html",
-    "image": "../assets/missions/image.png"
+    "historique": [
+      { "date": "2026-12-03T15:30:00+01:00", "statut": "En cours", "note": "Ouverture du rapport" }
+    ]
+  },
+  {
+    "reference": "COM-0001",
+    "type": "communication",
+    "date": "2026-12-03T11:00:00+01:00",
+    "titre": "Mise en ligne du site de la cellule",
+    "nature": "Communiqué",
+    "gravite": null,
+    "statut": "Publié",
+    "description": "La cellule de communication Les Crackathons a mis en ligne son site.\n\nIl présente la mission AURORA, les six membres de l'équipage de l'Odyssey IV et le journal des transmissions reçues par le Centre de Contrôle Aurora. Il sera mis à jour au fil des prochaines transmissions.",
+    "resolution": "",
+    "date_resolution": null,
+    "emetteur": "Cellule Les Crackathons",
+    "historique": [
+      { "date": "2026-12-03T11:00:00+01:00", "statut": "Publié", "note": "Ouverture du rapport" }
+    ]
   }
 ]
