@@ -1,11 +1,11 @@
 
 const CREW = [
-  { name: "Cdt. E. Ripley",  initials: "AB", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA." },
-  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion." },
-  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha." },
-  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau." },
-  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage." },
-  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions." },
+  { name: "Cdt. E. Ripley",  initials: "AB", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA.", skills: ["Commandement", "Navigation", "Gestion de crise"], ratings: [{ label: "Force physique", level: 7 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 7 }] },
+  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion.", skills: ["Géologie planétaire", "Analyse d'images", "Recherche scientifique"], ratings: [{ label: "Force physique", level: 4 }, { label: "Habileté", level: 7 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 10 }] },
+  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha.", skills: ["Pilotage EVA", "Navigation", "Pilotage de précision"], ratings: [{ label: "Force physique", level: 8 }, { label: "Habileté", level: 10 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
+  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau.", skills: ["Propulsion", "Systèmes énergétiques", "Support vie"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 9 }] },
+  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage.", skills: ["Médecine spatiale", "Santé psychologique", "Urgences médicales"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 7 }] },
+  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions.", skills: ["Radiocommunication", "Protocoles de transmission", "Gestion des liaisons"], ratings: [{ label: "Force physique", level: 5 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
 ];
 
 
@@ -93,6 +93,19 @@ CREW.forEach((m) => {
       <div class="face back">
         <p class="mono">DOSSIER // ${m.initials}</p>
         <p>${m.bio}</p>
+        <ul class="member-skills" aria-label="Compétences principales">
+          ${m.skills.map((skill) => `<li>${skill}</li>`).join("")}
+        </ul>
+        <ul class="member-ratings" aria-label="Niveaux des compétences">
+          ${m.ratings.map(({ label, level }) => `
+            <li>
+              <span>${label}</span>
+              <span class="member-rating-bar" role="meter" aria-label="${label}" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${level}">
+                ${Array.from({ length: 10 }, (_, index) => `<span class="member-rating-segment${index < level ? " filled" : ""}"></span>`).join("")}
+              </span>
+              <span class="member-rating-value">${level}/10</span>
+            </li>`).join("")}
+        </ul>
       </div>
     </div>`;
   b.addEventListener("click", () => {
