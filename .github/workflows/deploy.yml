@@ -79,7 +79,7 @@ jobs:
 
   deploy:
     needs: prepare
-    if: needs.prepare.outputs.has_files == 'true'
+    if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Check whether remote htdocs is empty
