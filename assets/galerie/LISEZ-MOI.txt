@@ -1,0 +1,7 @@
+Images de la galerie (page galerie/galerie.html)
+
+- Ici : les images en grand, environ 1920 px de large, format .webp (ou .jpg)
+- Dans miniatures/ : la même image en petit, environ 800 px de large, même nom de fichier
+
+Les noms de fichiers attendus sont dans galerie/galerie.js (kepler-01.webp, kepler-02.webp...).
+Tant qu'une image manque, la galerie affiche "Transmission en cours..." à sa place.

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galerie — Premières images de Kepler-452c · CCA</title>
+  <meta name="description" content="Les premières images de l'exoplanète Kepler-452c transmises par l'équipage de l'Odyssey IV.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="galerie.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a href="../index.html" class="logo">
+      <img src="../assets/logo.png" alt="" class="logo-img" width="264" height="210">
+      <span>Les Crackathons<small>Cellule de communication · CCA</small></span>
+    </a>
+    <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+    <nav class="menu">
+      <a href="../index.html#mission">La mission</a>
+      <a href="../index.html#equipage">Équipage</a>
+      <a href="../index.html#transmissions">Transmissions</a>
+      <a href="galerie.html" aria-current="page">Galerie</a>
+      <a href="../index.html#a-propos">À propos</a>
+      <a href="../missions/missions.html" class="btn btn-sm">Rapports officiels</a>
+    </nav>
+  </header>
+
+  <main class="galerie-page">
+    <section class="gal-head">
+      <p class="tag mono">TRANSMISSION EVT-01 · PREMIER CONTACT VISUEL</p>
+      <h1 class="page-title">Premières images de Kepler-452c</h1>
+      <p class="lead">Après 18 mois de voyage, l'Odyssey IV vient tout juste d'arrivé en orbite autour de Kepler-452c. Voici les premières vues de la planète.</p>
+    </section>
+
+    <section class="gal-grille" id="galerie" aria-label="Galerie d'images"></section>
+  </main>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Visionneuse d'images">
+    <button class="lb-btn lb-fermer" type="button" data-action="fermer" aria-label="Fermer">✕</button>
+    <button class="lb-btn lb-prec" type="button" data-action="prec" aria-label="Image précédente">‹</button>
+    <button class="lb-btn lb-suiv" type="button" data-action="suiv" aria-label="Image suivante">›</button>
+
+    <figure class="lb-figure">
+      <div class="lb-image" id="lb-image"></div>
+      <figcaption class="lb-legende">
+        <p class="mono lb-compteur" id="lb-compteur"></p>
+        <h2 id="lb-titre"></h2>
+        <p id="lb-texte"></p>
+        <dl class="mono lb-infos" id="lb-infos"></dl>
+      </figcaption>
+    </figure>
+  </dialog>
+
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Conception, design &amp; développement : cellule <strong>Les Crackathons</strong> — BUT MMI Bordeaux.</p>
+    <p>Visuels réalisés par l'équipe. Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
+  </footer>
+
+  <script src="galerie.js"></script>
+</body>
+</html>
