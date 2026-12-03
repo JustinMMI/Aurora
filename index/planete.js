@@ -51,7 +51,7 @@ loader.setDRACOLoader(draco);
 let planete = null;
 let mixer = null;
 
-loader.load("assets/planete.glb", (gltf) => {
+loader.load("../assets/planete.glb", (gltf) => {
   planete = gltf.scene;
 
   // on centre le modèle

@@ -152,7 +152,7 @@ menu.querySelectorAll("a").forEach((a) =>
   })
 );
 
-document.getElementById("signup").addEventListener("submit", (e) => {
+document.getElementById("signup")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const input = document.getElementById("email");
   const msg = document.getElementById("form-msg");

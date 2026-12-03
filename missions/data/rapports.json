@@ -1,0 +1,16 @@
+[
+  {
+    "reference": "RPT-0001",
+    "date": "2026-12-03T11:00:00+01:00",
+    "objet": "Mise en ligne du site vitrine du CCA",
+    "categorie": "Communication",
+    "classification": "Public",
+    "statut": "En attente",
+    "mission": "SOC-03",
+    "emetteur": "Cellule Les Crackathons",
+    "resume": "La page d'accueil du site de la cellule est en ligne : mission AURORA, équipage de l'Odyssey IV et journal des transmissions.",
+    "contenu": "La cellule de communication Les Crackathons a livré la page d'accueil de son site.\n\nElle présente la mission AURORA, les six membres de l'équipage de l'Odyssey IV et le journal des transmissions reçues par le Centre de Contrôle Aurora. Une représentation 3D de la planète accompagne la section d'introduction.\n\nLe site sera mis à jour au fil des prochaines transmissions.",
+    "lien": "../index/index.html",
+    "image": "../assets/missions/image.png"
+  }
+]

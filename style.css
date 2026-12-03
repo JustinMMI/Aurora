@@ -255,3 +255,47 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- Page Missions réalisées ---------- */
+.missions-head { padding-bottom: 1rem; }
+.back { display: inline-block; font-size: .75rem; color: var(--muted); margin-bottom: 2rem; transition: color .2s; }
+.back:hover { color: var(--primary); }
+.page-title { font-size: clamp(2.2rem, 5vw, 3.6rem); margin-bottom: 1rem; }
+.missions-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2.5rem; max-width: 760px; }
+.missions-list { padding-top: 1rem; }
+
+.missions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.2rem; }
+.mission-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; display: flex; flex-direction: column;
+  transition: border-color .3s, transform .3s;
+}
+.mission-card:hover { border-color: rgba(77, 227, 255, .5); transform: translateY(-4px); }
+.mission-visuel {
+  position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(77,227,255,.1), rgba(255,79,216,.1));
+  border-bottom: 1px solid var(--line);
+}
+.mission-visuel img { width: 100%; height: 100%; object-fit: cover; }
+.mission-image-placeholder { color: var(--muted); font-size: .85rem; }
+.mission-statut {
+  position: absolute; top: .8rem; right: .8rem;
+  font: 600 .7rem "JetBrains Mono", monospace; letter-spacing: .04em;
+  padding: .3rem .7rem; border-radius: 999px; background: rgba(5, 7, 15, .75); border: 1px solid currentColor;
+}
+.st-wait { color: var(--warn); }
+.st-ok { color: var(--ok); }
+.st-rev { color: var(--primary); }
+.st-ko { color: #ff6b6b; }
+.mission-body { padding: 1.4rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.mission-meta { font-size: .7rem; color: var(--muted); }
+.mission-meta b { color: var(--primary); }
+.mission-body h3 { font-size: 1.15rem; }
+.mission-body p:not(.mission-meta) { color: var(--muted); font-size: .95rem; }
+.mission-body .btn { align-self: flex-start; margin-top: auto; }
+.missions-empty { color: var(--muted); font-style: italic; grid-column: 1 / -1; }
+
+@media (max-width: 720px) {
+  .missions-stats { grid-template-columns: 1fr 1fr; }
+  .missions-stats .tile:last-child { grid-column: 1 / -1; }
+}

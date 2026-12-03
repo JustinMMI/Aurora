@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapports officiels — Centre de Contrôle Aurora</title>
+  <meta name="description" content="Registre des rapports officiels de la cellule de communication du Centre de Contrôle Aurora sur la mission Odyssey IV.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="rapports.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a href="../index/index.html" class="logo">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <circle cx="20" cy="20" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <ellipse cx="20" cy="20" rx="18" ry="7" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-25 20 20)"/>
+        <circle cx="35" cy="13" r="2.4" fill="var(--accent)"/>
+      </svg>
+      <span>Les Crackathons<small>Cellule de communication · CCA</small></span>
+    </a>
+    <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+    <nav class="menu">
+      <a href="../index/index.html#mission">La mission</a>
+      <a href="../index/index.html#equipage">Équipage</a>
+      <a href="../index/index.html#transmissions">Transmissions</a>
+      <a href="../index/index.html#a-propos">À propos</a>
+      <a href="missions.html" class="btn btn-sm" aria-current="page">Rapports officiels</a>
+    </nav>
+  </header>
+
+  <main class="registre">
+    <section class="reg-head">
+      <a href="../index/index.html" class="back mono">← Retour à l'accueil</a>
+      <div class="reg-title">
+        <div>
+          <p class="tag mono">CCA · REGISTRE DOCUMENTAIRE · MISSION AURORA</p>
+          <h1 class="page-title">Rapports officiels</h1>
+          <p class="lead">Comptes rendus, analyses et communiqués produits par la cellule de communication du Centre de Contrôle Aurora au fil de la mission Odyssey IV.</p>
+        </div>
+        <button class="btn" id="btn-nouveau" type="button">+ Nouveau rapport</button>
+      </div>
+
+      <div class="console mono" aria-live="polite">
+        <span><i class="led" id="led"></i>Base : <b id="etat-base">connexion…</b></span>
+        <span>Rapports indexés : <b id="nb-rapports">—</b></span>
+        <span>Dernière entrée : <b id="derniere-maj">—</b></span>
+      </div>
+    </section>
+
+    <section class="reg-outils">
+      <label class="recherche">
+        <span class="sr-only">Rechercher un rapport</span>
+        <input type="search" id="recherche" placeholder="Rechercher : référence, objet, mission…" autocomplete="off">
+      </label>
+      <div class="filters" id="filtres">
+        <button class="chip active" data-filter="all">Tous</button>
+        <button class="chip" data-filter="Science">Science</button>
+        <button class="chip" data-filter="Vie à bord">Vie à bord</button>
+        <button class="chip" data-filter="Alerte">Alerte</button>
+        <button class="chip" data-filter="Communication">Communication</button>
+      </div>
+    </section>
+
+    <section class="reg-table-wrap">
+      <table class="reg-table">
+        <thead class="mono">
+          <tr>
+            <th>Réf.</th>
+            <th>Date</th>
+            <th>Objet</th>
+            <th class="col-cat">Catégorie</th>
+            <th class="col-mis">Mission</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="liste"></tbody>
+      </table>
+      <p class="reg-vide mono" id="vide" hidden>> Aucun rapport ne correspond à la recherche.</p>
+    </section>
+  </main>
+
+  <dialog class="doc-dialog" id="lecture">
+    <article class="doc" id="doc"></article>
+  </dialog>
+
+  <dialog class="doc-dialog" id="redaction">
+    <form class="doc form-rapport" id="form-rapport" method="dialog">
+      <header class="doc-head">
+        <div>
+          <p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · CELLULE DE COMMUNICATION</p>
+          <h2>Nouveau rapport officiel</h2>
+        </div>
+        <button class="doc-fermer" type="button" data-fermer aria-label="Fermer">✕</button>
+      </header>
+
+      <div class="champs">
+        <label class="champ large">Objet *
+          <input name="objet" required maxlength="140" placeholder="Ex. Analyse des premières images de la zone Alpha">
+        </label>
+        <label class="champ">Catégorie *
+          <select name="categorie">
+            <option>Science</option><option>Vie à bord</option><option>Alerte</option><option selected>Communication</option>
+          </select>
+        </label>
+        <label class="champ">Classification
+          <select name="classification">
+            <option selected>Public</option><option>Restreint</option><option>Confidentiel</option>
+          </select>
+        </label>
+        <label class="champ">Mission liée
+          <input name="mission" maxlength="20" placeholder="Ex. EVT01-A">
+        </label>
+        <label class="champ">Statut
+          <select name="statut">
+            <option>En attente</option><option>Validé</option><option>En révision</option><option>Archivé</option>
+          </select>
+        </label>
+        <label class="champ large">Émetteur
+          <input name="emetteur" maxlength="80" value="Cellule Les Crackathons">
+        </label>
+        <label class="champ large">Résumé
+          <textarea name="resume" rows="2" maxlength="400" placeholder="Deux lignes maximum, affichées en tête du rapport."></textarea>
+        </label>
+        <label class="champ large">Contenu du rapport *
+          <textarea name="contenu" rows="8" required maxlength="8000" placeholder="Laissez une ligne vide entre deux paragraphes."></textarea>
+        </label>
+        <label class="champ large">Lien vers le rendu
+          <input name="lien" type="text" maxlength="500" placeholder="https://… (Drive, Figma, YouTube…)">
+        </label>
+        <label class="champ large">Image d'illustration
+          <input name="image" type="text" maxlength="500" placeholder="https://… ou ../assets/missions/mon-image.png">
+        </label>
+        <label class="champ large code-acces">Code d'accès *
+          <input name="mot_de_passe" type="password" required autocomplete="current-password">
+        </label>
+      </div>
+
+      <p class="form-msg mono" id="form-msg" role="status"></p>
+
+      <footer class="doc-actions">
+        <button class="btn btn-ghost" type="button" data-fermer>Annuler</button>
+        <button class="btn" type="submit" id="btn-publier">Enregistrer le rapport</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Conception, design &amp; développement : cellule <strong>Les Crackathons</strong> — BUT MMI Bordeaux.</p>
+    <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
+  </footer>
+
+  <script src="missions.js"></script>
+</body>
+</html>
