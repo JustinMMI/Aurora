@@ -72,11 +72,29 @@ jobs:
             fi
             echo 'htdocs is not empty: preparing only files changed in this push.'
           fi
+          while IFS= read -r -d '' html_file; do
+            files+=("$html_file")
+          done < <(git ls-files -z -- '*.html')
+
           for file in "${files[@]}"; do
             case "$file" in .git/*|.github/*|.gitignore|.gitattributes) continue ;; esac
             [[ -f "$file" ]] || continue
             mkdir -p ".deploy-files/$(dirname "$file")"
-            cp -- "$file" ".deploy-files/$file"
+            staged_file=".deploy-files/$file"
+            cp -- "$file" "$staged_file"
+            if [[ "$file" == *.html ]]; then
+              python3 - "$staged_file" "$HEAD_SHA" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          path = Path(sys.argv[1])
+          version = sys.argv[2][:12]
+          html = path.read_text(encoding="utf-8")
+          html = re.sub(r'([?&]v=)[^"&\s]+', lambda match: match.group(1) + version, html)
+          path.write_text(html, encoding="utf-8")
+          PY
+            fi
           done
           if ! find .deploy-files -type f -print -quit | grep -q .; then
             echo 'No deployable files found.'
