@@ -39,6 +39,11 @@ function censurer(string $texte, array $mots): string {
     return $texte;
 }
 
+function decensurer(string $texte): string {
+    return preg_replace('/█+/u', '█', $texte);
+}
+
+
 function date_saisie(string $cle): string {
     $valeur = trim((string)($_POST[$cle] ?? ''));
     try {
@@ -54,7 +59,7 @@ function date_iso(?string $date): ?string {
 }
 
 function lire_rapport(PDO $db, int $id): ?array {
-    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte FROM missions WHERE id = ?');
+    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte, (titre_original IS NOT NULL OR description_original IS NOT NULL) AS censure FROM missions WHERE id = ?');
     $stmt->execute([$id]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$r) return null;
@@ -66,6 +71,7 @@ function lire_rapport(PDO $db, int $id): ?array {
         'description' => $r['description'], 'resolution' => $r['resolution'] ?? '',
         'date_resolution' => date_iso($r['date_resolution']), 'emetteur' => $r['emetteur'],
         'alerte' => (bool)$r['alerte'],
+        'censure' => (bool)$r['censure'], // le texte original n'est JAMAIS renvoyé ici
         'historique' => array_map(static fn($h) => [
             'date' => date_iso($h['date_evenement']), 'statut' => $h['statut'], 'note' => $h['note'],
         ], $hist->fetchAll(PDO::FETCH_ASSOC)),
@@ -84,6 +90,7 @@ try {
     repondre(['erreur' => 'La base de données est momentanément indisponible.'], 503);
 }
 
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $ids = $db->query('SELECT id FROM missions ORDER BY date_rapport DESC, id DESC')->fetchAll(PDO::FETCH_COLUMN);
@@ -95,6 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         repondre(['erreur' => 'Impossible de charger les rapports.'], 500);
     }
 }
+
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non autorisée.'], 405);
 
 try {
@@ -131,16 +140,22 @@ try {
         $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
         $dateResolution = $statut === 'Résolu' ? $now : null;
         
-        // Censure appliquée AVANT l'enregistrement : le texte original n'est jamais stocké
+        // Censure appliquée AVANT l'enregistrement : la version publique ne contient que les █
         $mots = $alerte ? array_values(array_filter(array_map('trim', explode(',', texte('censure', 500))), 'strlen')) : [];
-        $titre = censurer(texte('titre', 140, true), $mots);
-        $description = censurer(texte('description', 6000, true), $mots);
+        $titreBrut = texte('titre', 140, true);
+        $descriptionBrute = texte('description', 6000, true);
+        $titre = censurer($titreBrut, $mots);
+        $description = censurer($descriptionBrute, $mots);
+        // On garde l'original à part (seulement s'il a été censuré) pour pouvoir le déclassifier avec le code
+        $titreOriginal = $titre !== $titreBrut ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $titreBrut) : null;
+        $descriptionOriginale = $description !== $descriptionBrute ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $descriptionBrute) : null;
 
-        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte, titre_original, description_original) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([
             $reference, $type, date_saisie('date'), $titre, texte('nature', 60, true), $gravite,
             $statut, $description, $resolution, $dateResolution,
             texte('emetteur', 80) ?: 'Cellule Les Crackathons', $alerte ? 1 : 0,
+            $titreOriginal, $descriptionOriginale,
         ]);
         $id = (int)$db->lastInsertId();
         $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$id, $now, $statut, 'Ouverture du rapport']);
@@ -169,6 +184,18 @@ try {
         $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$mission['id'], gmdate('Y-m-d H:i:s'), $statut, $note]);
         $db->commit();
         repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
+    }
+
+    // Déclassifier : renvoie le texte non censuré (le code a déjà été vérifié plus haut)
+    if ($action === 'reveler') {
+        $stmt = $db->prepare('SELECT titre, description, titre_original, description_original FROM missions WHERE reference = ?');
+        $stmt->execute([(string)($_POST['reference'] ?? '')]);
+        $r = $stmt->fetch();
+        if (!$r) repondre(['erreur' => 'Rapport introuvable.'], 404);
+        repondre(['ok' => true,
+            'titre' => $r['titre_original'] ?? $r['titre'],
+            'description' => $r['description_original'] ?? $r['description'],
+        ]);
     }
 
     if ($action === 'supprimer') {
