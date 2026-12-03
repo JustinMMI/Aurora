@@ -382,3 +382,35 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .veille[data-etat="calme"] .veille-onde { width: 100%; }
   .veille-badge { margin-left: 0; }
 }
+
+/* ---------- Bandeau « Dernière alerte » (toutes les pages) ---------- */
+.veille-bandeau {
+  --veille: var(--primary);
+  display: flex; align-items: center; justify-content: center; gap: .8rem;
+  padding: .45rem clamp(1rem, 4vw, 3rem); min-height: 2.2rem;
+  font-size: .9rem; color: var(--text);
+  background: rgba(0, 11, 65, .9); border-bottom: 1px solid var(--line);
+  transition: background .3s;
+}
+.veille-bandeau:empty { visibility: hidden; }
+.veille-bandeau:hover { background: rgba(16, 24, 82, .95); }
+.veille-bandeau[data-etat="alerte"] {
+  --veille: #ff6b7a;
+  background: linear-gradient(90deg, rgba(255, 107, 122, .22), rgba(0, 11, 65, .9) 60%);
+  border-bottom-color: rgba(255, 107, 122, .5);
+}
+.veille-bandeau[data-etat="stable"] { --veille: var(--ok); }
+.veille-bandeau .veille-pulse { width: 9px; height: 9px; }
+.vb-label { font-size: .68rem; color: var(--muted); }
+.vb-statut { font-size: .72rem; color: var(--veille); }
+.vb-titre { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 32ch; }
+.veille-bandeau .veille-badge { margin-left: 0; font-size: .62rem; padding: .1rem .55rem; }
+.vb-voir { color: var(--veille); transition: transform .2s; }
+.veille-bandeau:hover .vb-voir { transform: translateX(3px); }
+
+@media (max-width: 900px) { .vb-titre { display: none; } }
+@media (max-width: 560px) {
+  .veille-bandeau { justify-content: flex-start; gap: .55rem; }
+  .vb-label { display: none; }
+  .vb-statut { font-size: .64rem; }
+}
