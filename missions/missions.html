@@ -166,6 +166,12 @@
         <label class="champ large">Description *
           <textarea name="description" rows="6" required maxlength="6000" placeholder="Que s'est-il passé ? Laissez une ligne vide entre deux paragraphes."></textarea>
         </label>
+        
+        <label class="champ large seulement-alerte" hidden>Mots à censurer
+          <input name="censure" maxlength="500" placeholder="Ex. Houston, Apollo 10, 14h32 (séparés par des virgules)">
+          <small class="mono">Astuce : CC le saviez vous, vous pouvez aussi entourer un passage de [[ ]] dans le texte pour le masquer :}.</small>
+        </label>
+
         <label class="champ large champ-resolution" hidden>Résolution *
           <textarea name="resolution" rows="3" maxlength="3000" placeholder="Comment l'incident a-t-il été résolu ?"></textarea>
         </label>

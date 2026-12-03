@@ -29,6 +29,16 @@ function choix(string $cle, array $liste, string $defaut): string {
     return in_array($valeur, $liste, true) ? $valeur : $defaut;
 }
 
+
+function censurer(string $texte, array $mots): string {
+    $masquer = static fn(string $m): string => str_repeat('█', mb_strlen($m));
+    $texte = preg_replace_callback('/\[\[(.+?)\]\]/su', static fn($m) => $masquer($m[1]), $texte);
+    foreach ($mots as $mot) {
+        $texte = preg_replace('/' . preg_quote($mot, '/') . '/iu', $masquer($mot), $texte);
+    }
+    return $texte;
+}
+
 function date_saisie(string $cle): string {
     $valeur = trim((string)($_POST[$cle] ?? ''));
     try {
@@ -120,10 +130,16 @@ try {
         $gravite = $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null;
         $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
         $dateResolution = $statut === 'Résolu' ? $now : null;
+        
+        // Censure appliquée AVANT l'enregistrement : le texte original n'est jamais stocké
+        $mots = $alerte ? array_values(array_filter(array_map('trim', explode(',', texte('censure', 500))), 'strlen')) : [];
+        $titre = censurer(texte('titre', 140, true), $mots);
+        $description = censurer(texte('description', 6000, true), $mots);
+
         $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([
-            $reference, $type, date_saisie('date'), texte('titre', 140, true), texte('nature', 60, true), $gravite,
-            $statut, texte('description', 6000, true), $resolution, $dateResolution,
+            $reference, $type, date_saisie('date'), $titre, texte('nature', 60, true), $gravite,
+            $statut, $description, $resolution, $dateResolution,
             texte('emetteur', 80) ?: 'Cellule Les Crackathons', $alerte ? 1 : 0,
         ]);
         $id = (int)$db->lastInsertId();

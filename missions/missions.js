@@ -254,6 +254,9 @@ function majFormulaire() {
   const type = form.type.value;
   const incident = type === "incident" || type === "alerte";
   form.querySelectorAll(".seulement-incident").forEach((el) => (el.hidden = !incident));
+
+  form.querySelectorAll(".seulement-alerte").forEach((el) => (el.hidden = type !== "alerte"));
+  
   $("#natures").innerHTML = NATURES[incident ? "incident" : "communication"].map((n) => `<option value="${esc(n)}">`).join("");
   const resolu = incident && form.statut.value === "Résolu";
   form.querySelector(".champ-resolution").hidden = !resolu;
