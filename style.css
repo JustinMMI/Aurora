@@ -268,7 +268,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .reveal { opacity: 1; transform: none; }
 }
 
-/* ---------- Page Missions réalisées ---------- */
+
 .missions-head { padding-bottom: 1rem; }
 .back { display: inline-block; font-size: .75rem; color: var(--muted); margin-bottom: 2rem; transition: color .2s; }
 .back:hover { color: var(--primary); }
