@@ -59,19 +59,27 @@ function date_iso(?string $date): ?string {
 }
 
 function lire_rapport(PDO $db, int $id): ?array {
-    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte, (titre_original IS NOT NULL OR description_original IS NOT NULL) AS censure FROM missions WHERE id = ?');
+    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte, est_public, titre_original, description_original FROM missions WHERE id = ?');
     $stmt->execute([$id]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$r) return null;
     $hist = $db->prepare('SELECT date_evenement, statut, note FROM mission_history WHERE mission_id = ? ORDER BY id');
     $hist->execute([$id]);
+    // Une alerte confidentielle n'expose que la version censurée.
+    // Une fois rendue publique, on renvoie le texte original.
+    $public = !$r['alerte'] || (bool)$r['est_public'];
+    if ($public) {
+        $r['titre'] = $r['titre_original'] ?? $r['titre'];
+        $r['description'] = $r['description_original'] ?? $r['description'];
+    }
     return [
         'reference' => $r['reference'], 'type' => $r['type'], 'date' => date_iso($r['date_rapport']),
         'titre' => $r['titre'], 'nature' => $r['nature'], 'gravite' => $r['gravite'], 'statut' => $r['statut'],
         'description' => $r['description'], 'resolution' => $r['resolution'] ?? '',
         'date_resolution' => date_iso($r['date_resolution']), 'emetteur' => $r['emetteur'],
         'alerte' => (bool)$r['alerte'],
-        'censure' => (bool)$r['censure'], // le texte original n'est JAMAIS renvoyé ici
+        'niveau' => $public ? 'public' : 'confidentiel',
+        'censure' => !$public && ($r['titre_original'] !== null || $r['description_original'] !== null),
         'historique' => array_map(static fn($h) => [
             'date' => date_iso($h['date_evenement']), 'statut' => $h['statut'], 'note' => $h['note'],
         ], $hist->fetchAll(PDO::FETCH_ASSOC)),
@@ -186,16 +194,21 @@ try {
         repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }
 
-    // Déclassifier : renvoie le texte non censuré (le code a déjà été vérifié plus haut)
-    if ($action === 'reveler') {
-        $stmt = $db->prepare('SELECT titre, description, titre_original, description_original FROM missions WHERE reference = ?');
+    // Passer une alerte de « confidentiel » à « public » (ou l'inverse). Enregistré en base + noté dans l'historique.
+    if ($action === 'niveau') {
+        $public = choix('niveau', ['public', 'confidentiel'], 'confidentiel') === 'public';
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT id, statut FROM missions WHERE reference = ? AND alerte = 1 FOR UPDATE');
         $stmt->execute([(string)($_POST['reference'] ?? '')]);
-        $r = $stmt->fetch();
-        if (!$r) repondre(['erreur' => 'Rapport introuvable.'], 404);
-        repondre(['ok' => true,
-            'titre' => $r['titre_original'] ?? $r['titre'],
-            'description' => $r['description_original'] ?? $r['description'],
+        $mission = $stmt->fetch();
+        if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Alerte introuvable.'], 404); }
+        $db->prepare('UPDATE missions SET est_public = ? WHERE id = ?')->execute([$public ? 1 : 0, $mission['id']]);
+        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([
+            $mission['id'], gmdate('Y-m-d H:i:s'), $mission['statut'],
+            $public ? 'Information rendue publique' : 'Information repassée en confidentiel',
         ]);
+        $db->commit();
+        repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }
 
     if ($action === 'supprimer') {
