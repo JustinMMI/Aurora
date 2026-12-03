@@ -151,7 +151,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .reveal.visible { opacity: 1; transform: none; }
 
 
-.crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
 .member {
   perspective: 1000px; aspect-ratio: 2434 / 1528; container-type: inline-size; cursor: pointer; background: none; border: 0; color: inherit; font: inherit; text-align: left;
 }
@@ -252,7 +252,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .hero { text-align: left; min-height: auto; }
   .hero-visual { margin-top: 2rem; }
   .telemetry { grid-template-columns: repeat(2, 1fr); }
-  .grid-3, .crew { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
   .burger { display: block; }
