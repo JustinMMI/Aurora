@@ -113,7 +113,7 @@ function ouvrirRapport(ref) {
     <header class="doc-head">
       <div>
         <p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · ${incident ? "RAPPORT D'INCIDENT" : "COMMUNICATION OFFICIELLE"}</p>
-        <h2>${esc(r.titre)}</h2>
+        <h2 data-champ="titre">${esc(r.titre)}</h2>
       </div>
       <button class="doc-fermer" type="button" data-fermer aria-label="Fermer">✕</button>
     </header>
@@ -131,7 +131,7 @@ function ouvrirRapport(ref) {
 
     <section class="doc-section">
       <h3 class="mono">${incident ? "Description de l'incident" : "Contenu"}</h3>
-      <div class="doc-corps">${paragraphes(r.description)}</div>
+      <div class="doc-corps" data-champ="description">${paragraphes(r.description)}</div>
     </section>
 
     ${incident ? `
@@ -157,6 +157,11 @@ function ouvrirRapport(ref) {
 
     ${serveurOk && deverrouille() ? `
     <section class="doc-admin">
+      ${r.censure ? `
+      <div class="form-reveler">
+        <button class="btn btn-sm btn-reveler" type="button" data-ref="${esc(r.reference)}">Déclassifier</button>
+        <p class="form-msg mono"></p>
+      </div>` : ""}
       ${incident ? `
       <form class="form-maj" data-ref="${esc(r.reference)}">
         <h3 class="mono">Faire évoluer le statut</h3>
@@ -321,6 +326,27 @@ $("#doc").addEventListener("submit", async (e) => {
     if (f.matches(".form-maj")) ouvrirRapport(f.dataset.ref);
   } catch (err) {
     message(msg, err.message, true);
+  }
+});
+
+// Déclassifier : demande le texte original au serveur (code obligatoire) et remplace les █
+$("#doc").addEventListener("click", async (e) => {
+  const b = e.target.closest(".btn-reveler");
+  if (!b) return;
+  const msg = b.parentElement.querySelector(".form-msg");
+  const donnees = new FormData();
+  donnees.append("action", "reveler");
+  donnees.append("reference", b.dataset.ref);
+  b.disabled = true;
+  try {
+    const r = await envoyer(donnees);
+    $('#doc [data-champ="titre"]').textContent = r.titre;
+    $('#doc [data-champ="description"]').innerHTML = paragraphes(r.description);
+    message(msg, "Document déclassifié.");
+    b.hidden = true;
+  } catch (err) {
+    message(msg, err.message, true);
+    b.disabled = false;
   }
 });
 
