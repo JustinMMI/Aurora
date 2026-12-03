@@ -106,13 +106,17 @@
     <section id="transmissions" class="section">
       <p class="tag mono">// 03 — JOURNAL DES TRANSMISSIONS</p>
       <h2>En direct de l'Odyssey IV</h2>
-      <div class="filters" role="tablist">
-        <button class="chip active" data-filter="all">Toutes</button>
-        <button class="chip" data-filter="science">Science</button>
-        <button class="chip" data-filter="bord">Vie à bord</button>
-        <button class="chip" data-filter="alerte">Alertes</button>
+      <div class="transmission-columns" aria-live="polite">
+        <section class="transmission-column" aria-labelledby="communication-title">
+          <h3 id="communication-title">Communications</h3>
+          <ol class="feed" id="feed-communication"></ol>
+        </section>
+        <section class="transmission-column" aria-labelledby="incidents-title">
+          <h3 id="incidents-title">Incidents</h3>
+          <ol class="feed" id="feed-incidents"></ol>
+        </section>
       </div>
-      <ol class="feed" id="feed"></ol>
+      <a class="btn transmissions-link" href="missions/missions.html">Voir tous les rapports</a>
     </section>
 
     <section id="a-propos" class="section split">
@@ -150,6 +154,6 @@
     }
   </script>
   <script type="module" src="js/planete.js?v=4"></script>
-  <script src="js/script.js?v=5"></script>
+  <script src="js/script.js?v=7"></script>
 </body>
 </html>
