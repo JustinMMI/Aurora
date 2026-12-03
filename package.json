@@ -4,6 +4,7 @@
   "description": "Site de la cellule Les Crackathons. Le journal des missions est servi par `missions/rapports.php` et stocké dans MySQL.",
   "main": "index.js",
   "scripts": {
+    "build:eva": "esbuild carte-de-suivi/carte-grid.js --bundle --format=iife --outfile=carte-de-suivi/carte.bundle.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -20,5 +21,8 @@
   "homepage": "https://github.com/JustinMMI/Aurora#readme",
   "dependencies": {
     "honeycomb-grid": "^4.1.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

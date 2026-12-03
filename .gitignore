@@ -403,3 +403,4 @@ FodyWeavers.xsd
 # Local or server-side database credentials
 /config.php
 *.sql
+!/carte-de-suivi/migration.sql

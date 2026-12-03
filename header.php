@@ -9,6 +9,7 @@
     <a href="#" data-header-link="crew">Équipage</a>
     <a href="#" data-header-link="transmissions">Transmissions</a>
     <a href="#" data-header-link="gallery">Galerie</a>
+    <a href="#" data-header-link="eva">Suivi EVA</a>
     <a href="#" data-header-link="about">À propos</a>
     <a href="#" class="btn btn-sm" data-header-link="reports">Rapports Officiels</a>
   </nav>
