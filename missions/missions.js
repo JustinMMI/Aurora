@@ -1,9 +1,7 @@
 // Journal des rapports officiels : rapports d'incident + communications
-// Les données passent par rapports.php (fichier data/rapports.json).
-// Sans PHP (ex. Live Server), la page lit data/rapports.json en lecture seule.
+// Les rapports et leur historique sont servis par l'API PHP connectée à MySQL.
 
 const API = "rapports.php";
-const DONNEES = "data/rapports.json";
 
 const NATURES = {
   incident: ["Perte de liaison", "Panne technique", "Anomalie à bord", "Météo spatiale", "Santé de l'équipage", "Navigation"],
@@ -57,12 +55,12 @@ async function charger() {
     rapports = await rep.json();
     serveurOk = true;
   } catch {
-    try { rapports = await (await fetch(DONNEES, { cache: "no-store" })).json(); } catch { rapports = []; }
+    rapports = [];
     serveurOk = false;
   }
   rapports.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  $("#etat-base").textContent = serveurOk ? "Base connectée" : "Lecture seule (pas de serveur PHP)";
+  $("#etat-base").textContent = serveurOk ? "Base MySQL connectée" : "Base indisponible";
   $("#led").className = "led " + (serveurOk ? "on" : "off");
 
   const incidents = rapports.filter((r) => r.type === "incident");

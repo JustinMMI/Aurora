@@ -150,17 +150,15 @@ function renderTransmissionFeed(category, reports) {
 async function loadTransmissionFeeds() {
   let reports;
   let loadError;
-  for (const url of ["missions/rapports.php", "missions/data/rapports.json"]) {
-    try {
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response.ok) throw new Error(`Chargement impossible (${response.status}) : ${url}`);
-      const data = await response.json();
-      if (!Array.isArray(data)) throw new Error(`Format de rapports invalide : ${url}`);
-      reports = data;
-      break;
-    } catch (error) {
-      loadError = error;
-    }
+  try {
+    const url = "missions/rapports.php";
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Chargement impossible (${response.status}) : ${url}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error(`Format de rapports invalide : ${url}`);
+    reports = data;
+  } catch (error) {
+    loadError = error;
   }
 
   if (!reports) {
