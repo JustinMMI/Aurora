@@ -38,6 +38,7 @@ function configureHeader(header, page) {
     gallery: `${route.base}galerie/galerie.html`,
     about: `${home}#a-propos`,
     reports: `${route.base}missions/missions.html`,
+    eva: `${route.base}carte-de-suivi/carte.html`,
   };
   Object.entries(links).forEach(([key, href]) => {
     const link = header.querySelector(`[data-header-link="${key}"]`);

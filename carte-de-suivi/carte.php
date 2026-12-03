@@ -1,185 +1,43 @@
 <?php
 declare(strict_types=1);
-
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-
-const TYPES = ['incident', 'communication'];
-const GRAVITES = ['faible', 'moyenne', 'haute'];
-const STATUTS = [
-    'incident' => ['En cours', 'Résolu'],
-    'communication' => ['Publié'],
-];
-
-function repondre(array $donnees, int $code = 200): never {
-    http_response_code($code);
-    echo json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-}
-
-function texte(string $cle, int $max, bool $obligatoire = false): string {
-    $valeur = trim((string)($_POST[$cle] ?? ''));
-    if ($obligatoire && $valeur === '') repondre(['erreur' => "Le champ « $cle » est obligatoire."], 400);
-    if (mb_strlen($valeur) > $max) repondre(['erreur' => "Le champ « $cle » est trop long ($max caractères max)."], 400);
-    return $valeur;
-}
-
-function choix(string $cle, array $liste, string $defaut): string {
-    $valeur = (string)($_POST[$cle] ?? $defaut);
-    return in_array($valeur, $liste, true) ? $valeur : $defaut;
-}
-
-
-function censurer(string $texte, array $mots): string {
-    $masquer = static fn(string $m): string => str_repeat('█', mb_strlen($m));
-    $texte = preg_replace_callback('/\[\[(.+?)\]\]/su', static fn($m) => $masquer($m[1]), $texte);
-    foreach ($mots as $mot) {
-        $texte = preg_replace('/' . preg_quote($mot, '/') . '/iu', $masquer($mot), $texte);
-    }
-    return $texte;
-}
-
-function date_saisie(string $cle): string {
-    $valeur = trim((string)($_POST[$cle] ?? ''));
+function json_out(array $data, int $status=200): never { http_response_code($status); echo json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit; }
+try {
+    $cfg=require dirname(__DIR__).'/config.php';
+    $db=new PDO($cfg['dsn'],$cfg['username'],$cfg['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+} catch(Throwable $e) { error_log('EVA database connection failed: '.$e->getMessage()); json_out(['erreur'=>'Base de données indisponible. Vérifiez que la migration EVA a été importée.'],503); }
+if ($_SERVER['REQUEST_METHOD']==='GET') {
     try {
-        $date = $valeur !== '' ? new DateTimeImmutable($valeur) : new DateTimeImmutable('now');
-    } catch (Throwable $e) {
-        repondre(['erreur' => 'La date fournie est invalide.'], 400);
-    }
-    return $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $state=$db->query('SELECT status, started_at, finished_at, position_q, position_r FROM eva_state WHERE id=1')->fetch();
+        if (!$state) json_out(['erreur'=>'Initialisez les tables EVA avec migration.sql.'],503);
+        $route=$db->query('SELECT q,r FROM eva_route ORDER BY step_order')->fetchAll();
+        $events=$db->query('SELECT q,r,message,created_at FROM eva_events ORDER BY id DESC LIMIT 100')->fetchAll();
+        json_out(['status'=>$state['status'],'started_at'=>$state['started_at'],'finished_at'=>$state['finished_at'],'position'=>$state['position_q']===null?null:['q'=>(int)$state['position_q'],'r'=>(int)$state['position_r']],'route'=>array_map(static fn($x)=>['q'=>(int)$x['q'],'r'=>(int)$x['r']],$route),'events'=>array_map(static fn($x)=>['q'=>(int)$x['q'],'r'=>(int)$x['r'],'message'=>$x['message'],'created_at'=>gmdate('c',strtotime($x['created_at'].' UTC'))],$events)]);
+    } catch(Throwable $e) { error_log('EVA read failed: '.$e->getMessage()); json_out(['erreur'=>'Impossible de lire la mission EVA.'],500); }
 }
-
-function date_iso(?string $date): ?string {
-    return $date === null ? null : gmdate('Y-m-d\TH:i:s\Z', strtotime($date . ' UTC'));
-}
-
-function lire_rapport(PDO $db, int $id): ?array {
-    $stmt = $db->prepare('SELECT id, reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte FROM missions WHERE id = ?');
-    $stmt->execute([$id]);
-    $r = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$r) return null;
-    $hist = $db->prepare('SELECT date_evenement, statut, note FROM mission_history WHERE mission_id = ? ORDER BY id');
-    $hist->execute([$id]);
-    return [
-        'reference' => $r['reference'], 'type' => $r['type'], 'date' => date_iso($r['date_rapport']),
-        'titre' => $r['titre'], 'nature' => $r['nature'], 'gravite' => $r['gravite'], 'statut' => $r['statut'],
-        'description' => $r['description'], 'resolution' => $r['resolution'] ?? '',
-        'date_resolution' => date_iso($r['date_resolution']), 'emetteur' => $r['emetteur'],
-        'alerte' => (bool)$r['alerte'],
-        'historique' => array_map(static fn($h) => [
-            'date' => date_iso($h['date_evenement']), 'statut' => $h['statut'], 'note' => $h['note'],
-        ], $hist->fetchAll(PDO::FETCH_ASSOC)),
-    ];
-}
-
+if ($_SERVER['REQUEST_METHOD']!=='POST') json_out(['erreur'=>'Méthode non autorisée.'],405);
+try { $hash=$db->query("SELECT setting_value FROM app_settings WHERE setting_key='access_code_hash'")->fetchColumn(); }
+catch(Throwable $e) { json_out(['erreur'=>'Code d’accès indisponible.'],503); }
+if (!is_string($hash)||!password_verify(trim((string)($_POST['code']??'')),$hash)) { usleep(700000); json_out(['erreur'=>'Code d’accès incorrect.'],403); }
+$action=(string)($_POST['action']??'');
+if ($action==='verifier') json_out(['ok'=>true]);
+function coord(string $name): int { $v=filter_var($_POST[$name]??null,FILTER_VALIDATE_INT); if ($v===false||$v < -100||$v>100) json_out(['erreur'=>'Coordonnées invalides.'],400); return $v; }
 try {
-    $config = require dirname(__DIR__) . '/config.php';
-    $db = new PDO($config['dsn'], $config['username'], $config['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-} catch (Throwable $e) {
-    error_log('Aurora database connection failed: ' . $e->getMessage());
-    repondre(['erreur' => 'La base de données est momentanément indisponible.'], 503);
-}
-
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    try {
-        $ids = $db->query('SELECT id FROM missions ORDER BY date_rapport DESC, id DESC')->fetchAll(PDO::FETCH_COLUMN);
-        $rapports = [];
-        foreach ($ids as $id) $rapports[] = lire_rapport($db, (int)$id);
-        repondre($rapports);
-    } catch (Throwable $e) {
-        error_log('Aurora report read failed: ' . $e->getMessage());
-        repondre(['erreur' => 'Impossible de charger les rapports.'], 500);
+    if ($action==='route') {
+        $route=json_decode((string)($_POST['route']??''),true);
+        if (!is_array($route)||count($route)>96) json_out(['erreur'=>'Tracé invalide (96 tuiles maximum).'],400);
+        $normalized=[];
+        foreach($route as $i=>$t){ if(!is_array($t)||!isset($t['q'],$t['r'])||!is_numeric($t['q'])||!is_numeric($t['r'])) json_out(['erreur'=>'Coordonnée invalide.'],400); $q=(int)$t['q'];$r=(int)$t['r']; if(abs($q)>100||abs($r)>100) json_out(['erreur'=>'Coordonnée hors secteur.'],400); if($i>0){$p=$normalized[$i-1];if(max(abs($q-$p['q']),abs($r-$p['r']),abs(($q+$r)-($p['q']+$p['r'])))!==1)json_out(['erreur'=>'Deux étapes du tracé ne sont pas voisines.'],400);} $normalized[]=['q'=>$q,'r'=>$r]; }
+        if($db->query('SELECT status FROM eva_state WHERE id=1')->fetchColumn()!=='preparation') json_out(['erreur'=>'Le parcours est verrouillé après le lancement.'],409);
+        $db->beginTransaction();$db->exec('DELETE FROM eva_route');$ins=$db->prepare('INSERT INTO eva_route(step_order,q,r) VALUES(?,?,?)');foreach($normalized as $i=>$t)$ins->execute([$i+1,$t['q'],$t['r']]);$db->commit();json_out(['ok'=>true]);
     }
-}
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non autorisée.'], 405);
-
-try {
-    $hash = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'access_code_hash'")->fetchColumn();
-} catch (Throwable $e) {
-    error_log('Aurora settings read failed: ' . $e->getMessage());
-    repondre(['erreur' => 'La configuration de la base est incomplète.'], 503);
-}
-if (!is_string($hash) || !password_verify(trim((string)($_POST['code'] ?? '')), $hash)) {
-    sleep(1);
-    repondre(['erreur' => 'Code d’accès incorrect.'], 403);
-}
-
-$action = (string)($_POST['action'] ?? '');
-if ($action === 'verifier') repondre(['ok' => true]);
-
-try {
-    if ($action === 'creer') {
-        // « alerte » = incident de gravité haute
-        $alerte = choix('type', array_merge(TYPES, ['alerte']), 'incident') === 'alerte';
-        $type = $alerte ? 'incident' : choix('type', TYPES, 'incident');
-        $prefix = $type === 'incident' ? 'INC' : 'COM';
-        $db->beginTransaction();
-        $seq = $db->prepare('SELECT next_number FROM mission_sequences WHERE type = ? FOR UPDATE');
-        $seq->execute([$type]);
-        $number = $seq->fetchColumn();
-        if ($number === false) throw new RuntimeException('Mission sequence is missing.');
-        $reference = sprintf('%s-%04d', $prefix, (int)$number);
-        $db->prepare('UPDATE mission_sequences SET next_number = next_number + 1 WHERE type = ?')->execute([$type]);
-
-        $statut = choix('statut', STATUTS[$type], STATUTS[$type][0]);
-        $now = gmdate('Y-m-d H:i:s');
-        $gravite = $type === 'incident' ? ($alerte ? 'haute' : choix('gravite', GRAVITES, 'moyenne')) : null;
-        $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
-        $dateResolution = $statut === 'Résolu' ? $now : null;
-        
-        // Censure appliquée AVANT l'enregistrement : le texte original n'est jamais stocké
-        $mots = $alerte ? array_values(array_filter(array_map('trim', explode(',', texte('censure', 500))), 'strlen')) : [];
-        $titre = censurer(texte('titre', 140, true), $mots);
-        $description = censurer(texte('description', 6000, true), $mots);
-
-        $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-        $stmt->execute([
-            $reference, $type, date_saisie('date'), $titre, texte('nature', 60, true), $gravite,
-            $statut, $description, $resolution, $dateResolution,
-            texte('emetteur', 80) ?: 'Cellule Les Crackathons', $alerte ? 1 : 0,
-        ]);
-        $id = (int)$db->lastInsertId();
-        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$id, $now, $statut, 'Ouverture du rapport']);
-        $db->commit();
-        repondre(['ok' => true, 'rapport' => lire_rapport($db, $id)]);
+    if($action==='launch'){ $n=$db->exec("UPDATE eva_state SET status='en_cours',started_at=UTC_TIMESTAMP(),finished_at=NULL WHERE id=1 AND status='preparation'");if(!$n)json_out(['erreur'=>'La mission est déjà lancée ou terminée.'],409);json_out(['ok'=>true]); }
+    if($action==='finish'){ $n=$db->exec("UPDATE eva_state SET status='terminee',finished_at=UTC_TIMESTAMP() WHERE id=1 AND status='en_cours'");if(!$n)json_out(['erreur'=>'Aucune EVA en cours.'],409);json_out(['ok'=>true]); }
+    if($action==='position'){
+        $q=coord('q');$r=coord('r');$message=trim((string)($_POST['message']??''));if(mb_strlen($message)>1000)json_out(['erreur'=>'Message trop long.'],400);
+        if($db->query('SELECT status FROM eva_state WHERE id=1')->fetchColumn()!=='en_cours')json_out(['erreur'=>'La position ne peut être modifiée que pendant une EVA en cours.'],409);
+        $db->beginTransaction();$s=$db->prepare('UPDATE eva_state SET position_q=?,position_r=? WHERE id=1');$s->execute([$q,$r]);$s=$db->prepare('INSERT INTO eva_events(q,r,message,created_at) VALUES(?,?,?,UTC_TIMESTAMP())');$s->execute([$q,$r,$message===''?null:$message]);$db->commit();json_out(['ok'=>true]);
     }
-
-    if ($action === 'maj') {
-        $ref = (string)($_POST['reference'] ?? '');
-        $db->beginTransaction();
-        $stmt = $db->prepare('SELECT id, type, statut FROM missions WHERE reference = ? FOR UPDATE');
-        $stmt->execute([$ref]);
-        $mission = $stmt->fetch();
-        if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Rapport introuvable.'], 404); }
-        $statut = choix('statut', STATUTS[$mission['type']], $mission['statut']);
-        $note = texte('note', 500);
-        $resolution = null;
-        $dateResolution = null;
-        if ($mission['type'] === 'incident' && $statut === 'Résolu') {
-            $resolution = texte('resolution', 3000, true);
-            if ($mission['statut'] !== 'Résolu') $dateResolution = gmdate('Y-m-d H:i:s');
-        }
-        $update = $db->prepare("UPDATE missions SET statut = ?, resolution = CASE WHEN ? IS NULL THEN resolution ELSE ? END, date_resolution = COALESCE(date_resolution, ?) WHERE id = ?");
-        $update->execute([$statut, $resolution, $resolution, $dateResolution, $mission['id']]);
-        $note = $note ?: ($statut === 'Résolu' ? 'Incident résolu' : 'Mise à jour');
-        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$mission['id'], gmdate('Y-m-d H:i:s'), $statut, $note]);
-        $db->commit();
-        repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
-    }
-
-    if ($action === 'supprimer') {
-        $stmt = $db->prepare('DELETE FROM missions WHERE reference = ?');
-        $stmt->execute([(string)($_POST['reference'] ?? '')]);
-        if (!$stmt->rowCount()) repondre(['erreur' => 'Rapport introuvable.'], 404);
-        repondre(['ok' => true]);
-    }
-    repondre(['erreur' => 'Action inconnue.'], 400);
-} catch (Throwable $e) {
-    if ($db->inTransaction()) $db->rollBack();
-    error_log('Aurora report write failed: ' . $e->getMessage());
-    repondre(['erreur' => 'Impossible d’enregistrer le rapport.'], 500);
-}
+    json_out(['erreur'=>'Action inconnue.'],400);
+} catch(Throwable $e) { if($db->inTransaction())$db->rollBack();error_log('EVA write failed: '.$e->getMessage());json_out(['erreur'=>'Impossible d’enregistrer la modification.'],500); }
