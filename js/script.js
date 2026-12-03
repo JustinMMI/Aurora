@@ -1,11 +1,11 @@
 
 const CREW = [
-  { name: "Cdt. E. Ripley",  initials: "AB", role: "Commandante",      bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA.", skills: ["Commandement", "Navigation", "Gestion de crise"], ratings: [{ label: "Force physique", level: 7 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 7 }] },
-  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion.", skills: ["Géologie planétaire", "Analyse d'images", "Recherche scientifique"], ratings: [{ label: "Force physique", level: 4 }, { label: "Habileté", level: 7 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 10 }] },
-  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha.", skills: ["Pilotage EVA", "Navigation", "Pilotage de précision"], ratings: [{ label: "Force physique", level: 8 }, { label: "Habileté", level: 10 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
-  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau.", skills: ["Propulsion", "Systèmes énergétiques", "Support vie"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 9 }] },
-  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage.", skills: ["Médecine spatiale", "Santé psychologique", "Urgences médicales"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 7 }] },
-  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions.", skills: ["Radiocommunication", "Protocoles de transmission", "Gestion des liaisons"], ratings: [{ label: "Force physique", level: 5 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
+  { name: "Cdt. E. Ripley",  initials: "AB", role: "Commandante",      image: "ripley.png", bio: "À la tête de l'Odyssey IV, elle garantit la sécurité de l'équipage et la réussite de la mission AURORA.", skills: ["Commandement", "Navigation", "Gestion de crise"], ratings: [{ label: "Force physique", level: 7 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 7 }] },
+  { name: "Dr. S. Patel",    initials: "SP", role: "Scientifique",     image: "patel.png", bio: "Responsable des analyses scientifiques à bord, Patel décrypte chaque image de Kepler-452c avec passion.", skills: ["Géologie planétaire", "Analyse d'images", "Recherche scientifique"], ratings: [{ label: "Force physique", level: 4 }, { label: "Habileté", level: 7 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 10 }] },
+  { name: "Lt. A. Laurent",  initials: "AL", role: "Pilote EVA",       image: "laurent.png", bio: "Pilote des sorties extravéhiculaires et des survols à basse altitude, notamment au-dessus de la zone Alpha.", skills: ["Pilotage EVA", "Navigation", "Pilotage de précision"], ratings: [{ label: "Force physique", level: 8 }, { label: "Habileté", level: 10 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
+  { name: "Spc. T. Wong",    initials: "TW", role: "Ingénieure",       image: "wong.png", bio: "Elle veille sur la propulsion, l'énergie et le support vie du vaisseau.", skills: ["Propulsion", "Systèmes énergétiques", "Support vie"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 9 }] },
+  { name: "Dr. E. Silva",    initials: "ES", role: "Médecin",          image: "silva.png", bio: "Suit l'état physique et psychologique de l'équipage après 18 mois de voyage.", skills: ["Médecine spatiale", "Santé psychologique", "Urgences médicales"], ratings: [{ label: "Force physique", level: 6 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 8 }, { label: "Mathématiques", level: 7 }] },
+  { name: "Spc. N. Davis",   initials: "ND", role: "Communications",   image: "davis.png", bio: "Assure la liaison avec le Centre de Contrôle Aurora et l'envoi des transmissions.", skills: ["Radiocommunication", "Protocoles de transmission", "Gestion des liaisons"], ratings: [{ label: "Force physique", level: 5 }, { label: "Habileté", level: 8 }, { label: "Adaptabilité", level: 9 }, { label: "Mathématiques", level: 8 }] },
 ];
 
 
@@ -83,12 +83,11 @@ CREW.forEach((m) => {
   const b = document.createElement("button");
   b.className = "member reveal";
   b.setAttribute("aria-pressed", "false");
+  b.setAttribute("aria-label", `${m.name} — ${m.role}. Afficher le dossier.`);
   b.innerHTML = `
     <div class="member-inner">
       <div class="face front">
-        <div class="avatar mono">${m.initials}</div>
-        <span class="role mono">${m.role.toUpperCase()}</span>
-        <h3>${m.name}</h3>
+        <img src="../assets/images/ID%20Cards/${m.image}" alt="">
       </div>
       <div class="face back">
         <p class="mono">DOSSIER // ${m.initials}</p>
