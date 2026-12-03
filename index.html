@@ -26,21 +26,7 @@
     <span class="hide-sm">DÉLAI SIGNAL : <span id="delay">--</span></span>
   </div>
 
-  <header class="nav">
-    <a href="#top" class="logo">
-      <img src="assets/logo.png" alt="" class="logo-img" width="264" height="210">
-      <span>Centre de Contrôle Aurora<small>Cellule de communication · Les Crackathons</small></span>
-    </a>
-    <button class="burger" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
-    <nav class="menu">
-      <a href="#mission">La mission</a>
-      <a href="#equipage">Équipage</a>
-      <a href="#transmissions">Transmissions</a>
-      <a href="galerie/galerie.html">Galerie</a>
-      <a href="#a-propos">À propos</a>
-      <a href="missions/missions.html" class="btn btn-sm">Rapports Officiels</a>
-    </nav>
-  </header>
+  <div data-site-header data-page="home" data-endpoint="header.php"></div>
 
   <main id="top">
     <section class="hero">
@@ -153,6 +139,7 @@
       }
     }
   </script>
+  <script src="js/header-loader.js?v=2"></script>
   <script type="module" src="js/planete.js?v=4"></script>
   <script src="js/script.js?v=8"></script>
 </body>

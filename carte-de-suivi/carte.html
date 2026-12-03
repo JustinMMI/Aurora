@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapports officiels — Centre de Contrôle Aurora</title>
+  <meta name="description" content="Journal officiel des incidents et des communications du Centre de Contrôle Aurora sur la mission Odyssey IV.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Actor&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../style.css?v=dev">
+  <link rel="stylesheet" href="rapports.css?v=2">
+  <!-- Mode dégradé (tempête solaire) -->
+  <link rel="stylesheet" href="../degrade.css?v=dev">
+  <script src="../js/degrade.js"></script>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+
+  <div data-site-header data-page="tracking" data-endpoint="../header.php"></div>
+
+  <main class="registre">
+    <!-- En-tête -->
+    <section class="reg-head">
+      <a href="../index.html" class="back mono">← Retour à l'accueil</a>
+      <div class="reg-title">
+        <div>
+          <p class="tag mono">CCA · JOURNAL OFFICIEL · MISSION AURORA</p>
+          <h1 class="page-title">Rapports officiels</h1>
+          <p class="lead">Rapports d'incident et communications du Centre de Contrôle Aurora sur la mission Odyssey IV. Chaque incident est suivi de son ouverture jusqu'à sa résolution.</p>
+        </div>
+        <div class="reg-actions">
+          <button class="btn" id="btn-nouveau" type="button">+ Nouveau rapport</button>
+          <button class="lien-verrou mono" id="btn-verrou" type="button" hidden>Verrouiller l'édition</button>
+        </div>
+      </div>
+
+      <!-- Tableau de bord -->
+      <div class="tableau-bord">
+        <div class="tb-case tb-alerte"><span class="mono">Incidents en cours</span><b id="nb-encours">—</b></div>
+        <div class="tb-case"><span class="mono">Incidents résolus</span><b id="nb-resolus">—</b></div>
+        <div class="tb-case"><span class="mono">Communications</span><b id="nb-com">—</b></div>
+        <div class="tb-case"><span class="mono">Dernière entrée</span><b id="derniere" class="tb-petit">—</b></div>
+      </div>
+      <p class="etat-base mono" aria-live="polite"><i class="led" id="led"></i><span id="etat-base">Connexion à la base…</span></p>
+    </section>
+
+    <!-- Filtres -->
+    <section class="reg-outils">
+      <div class="onglets" role="tablist" aria-label="Type de rapport">
+        <button class="onglet active" role="tab" aria-selected="true" data-type="all">Tous</button>
+        <button class="onglet" role="tab" aria-selected="false" data-type="incident">Rapports d'incident</button>
+        <button class="onglet" role="tab" aria-selected="false" data-type="communication">Communications</button>
+      </div>
+      <div class="filtres-droite">
+        <div class="filters" id="filtre-statut">
+          <button class="chip active" data-statut="all">Tous statuts</button>
+          <button class="chip" data-statut="En cours">En cours</button>
+          <button class="chip" data-statut="Résolu">Résolus</button>
+        </div>
+        <label class="recherche">
+          <span class="sr-only">Rechercher</span>
+          <input type="search" id="recherche" placeholder="Rechercher…" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <!-- Journal -->
+    <section class="journal" aria-label="Journal des rapports">
+      <ol class="journal-liste" id="liste"></ol>
+      <p class="reg-vide mono" id="vide" hidden>> Aucun rapport ne correspond à ces filtres.</p>
+    </section>
+  </main>
+
+  <!-- Code d'accès -->
+  <dialog class="doc-dialog dialog-code" id="dlg-code">
+    <form class="doc" id="form-code">
+      <header class="doc-head">
+        <div>
+          <p class="mono doc-org">CCA · ACCÈS RESTREINT</p>
+          <h2>Code d'accès</h2>
+        </div>
+        <button class="doc-fermer" type="button" data-fermer aria-label="Fermer">✕</button>
+      </header>
+      <p class="code-texte">La rédaction des rapports officiels est réservée à la cellule de communication.</p>
+      <label class="champ">Code
+        <input name="code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p class="form-msg mono" id="code-msg" role="status"></p>
+      <footer class="doc-actions">
+        <button class="btn btn-ghost" type="button" data-fermer>Annuler</button>
+        <button class="btn" type="submit">Valider</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Lecture d'un rapport -->
+  <dialog class="doc-dialog" id="dlg-lecture">
+    <article class="doc" id="doc"></article>
+  </dialog>
+
+  <!-- Nouveau rapport -->
+  <dialog class="doc-dialog" id="dlg-nouveau">
+    <form class="doc" id="form-rapport">
+      <header class="doc-head">
+        <div>
+          <p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · CELLULE DE COMMUNICATION</p>
+          <h2>Nouveau rapport officiel</h2>
+        </div>
+        <button class="doc-fermer" type="button" data-fermer aria-label="Fermer">✕</button>
+      </header>
+
+      <fieldset class="choix-type">
+        <legend class="sr-only">Type de rapport</legend>
+        <label><input type="radio" name="type" value="incident" checked><span>Rapport d'incident</span></label>
+        <label><input type="radio" name="type" value="communication"><span>Communication</span></label>
+        <label><input type="radio" name="type" value="alerte"><span>Déclarer une alerte</span></label>
+      </fieldset>
+
+      <div class="champs">
+        <label class="champ large">Titre *
+          <input name="titre" required maxlength="140" placeholder="Ex. Perte de signal pendant 12 minutes">
+        </label>
+        <label class="champ seulement-incident">Date et heure *
+          <input name="date" type="datetime-local" required>
+        </label>
+        <label class="champ seulement-incident">Nature *
+          <input name="nature" required maxlength="60" list="natures" placeholder="Choisir ou écrire">
+          <datalist id="natures"></datalist>
+        </label>
+
+        <fieldset class="champ large seulement-incident">
+          <legend>Gravité *</legend>
+          <div class="gravites">
+            <label class="g-faible"><input type="radio" name="gravite" value="faible"><span>Faible</span></label>
+            <label class="g-moyenne"><input type="radio" name="gravite" value="moyenne" checked><span>Moyenne</span></label>
+            <label class="g-haute"><input type="radio" name="gravite" value="haute"><span>Haute</span></label>
+          </div>
+        </fieldset>
+
+        <label class="champ seulement-incident">Statut
+          <select name="statut">
+            <option>En cours</option>
+            <option>Résolu</option>
+          </select>
+        </label>
+        <label class="champ">Émetteur
+          <input name="emetteur" maxlength="80" value="Cellule Les Crackathons">
+        </label>
+
+        <label class="champ large">Description *
+          <textarea name="description" rows="6" required maxlength="6000" placeholder="Que s'est-il passé ? Laissez une ligne vide entre deux paragraphes."></textarea>
+        </label>
+        
+        <label class="champ large seulement-alerte" hidden>Mots à censurer
+          <input name="censure" maxlength="500" placeholder="Ex. Houston, Apollo 10, 14h32 (séparés par des virgules)">
+          <small class="mono">Astuce : CC le saviez vous, vous pouvez aussi entourer un passage de [[ ]] dans le texte pour le masquer :}.</small>
+        </label>
+
+        <label class="champ large champ-resolution" hidden>Résolution *
+          <textarea name="resolution" rows="3" maxlength="3000" placeholder="Comment l'incident a-t-il été résolu ?"></textarea>
+        </label>
+      </div>
+
+      <p class="form-msg mono" id="form-msg" role="status"></p>
+      <footer class="doc-actions">
+        <button class="btn btn-ghost" type="button" data-fermer>Annuler</button>
+        <button class="btn" type="submit" id="btn-publier">Enregistrer le rapport</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Conception, design &amp; développement : cellule <strong>Les Crackathons</strong> — BUT MMI Bordeaux.</p>
+    <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
+  </footer>
+
+  <script src="../js/header-loader.js?v=2"></script>
+  <script src="missions.js?v=2"></script>
+</body>
+</html>
