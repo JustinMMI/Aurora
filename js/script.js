@@ -9,13 +9,6 @@ const CREW = [
 ];
 
 
-const TRANSMISSIONS = [
-  { time: "03/12 · 09:45", type: "science", title: "EVT-01 — Premier contact visuel",
-    text: "Premier survol à basse altitude de la zone Alpha terminé. Les premières images haute résolution arrivent : la vallée d'Aurelia apparaît, immense, avec des formations rocheuses stratifiées. À bord, l'émotion est palpable." },
-  { time: "03/12 · 09:00", type: "bord", title: "Activation de la cellule de communication",
-    text: "La mission AURORA entre dans sa phase finale. Notre cellule est activée au sein du CCA pour relayer chaque transmission de l'Odyssey IV au grand public." },
-];
-
 const MISSION_DAYS = 548;
 const SPEED_KMS = 61200;
 const DISTANCE_START_LIGHT_YEARS = 1400;
@@ -114,35 +107,73 @@ CREW.forEach((m) => {
   crewEl.appendChild(b);
 });
 
-const LABELS = { science: "SCIENCE", bord: "VIE À BORD", alerte: "ALERTE" };
-const feed = document.getElementById("feed");
+const CATEGORIES_TRANSMISSIONS = [
+  { name: "Communication", label: "COMMUNICATION", feed: document.getElementById("feed-communication"), type: "communication" },
+  { name: "Rapport d'incident", label: "INCIDENT", feed: document.getElementById("feed-incidents"), type: "alerte" },
+];
 
-function renderFeed(filter = "all") {
-  feed.innerHTML = "";
-  const list = TRANSMISSIONS.filter((t) => filter === "all" || t.type === filter);
-  if (!list.length) {
-    feed.innerHTML = '<li class="empty mono">> Aucune transmission de ce type pour le moment.</li>';
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function formatTransmissionDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date inconnue";
+  return `${date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" })} · ${date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function renderTransmissionFeed(category, reports) {
+  const items = reports
+    .filter((report) => report.categorie === category.name)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+    .slice(0, 3);
+
+  if (!items.length) {
+    category.feed.innerHTML = '<li class="empty mono">> Aucun rapport dans cette catégorie pour le moment.</li>';
     return;
   }
-  list.forEach((t, i) => {
-    const li = document.createElement("li");
-    li.dataset.type = t.type;
-    li.style.animationDelay = `${i * 80}ms`;
-    li.innerHTML = `
-      <p class="meta mono"><b>${LABELS[t.type]}</b> · ${t.time}</p>
-      <h3>${t.title}</h3>
-      <p>${t.text}</p>`;
-    feed.appendChild(li);
-  });
+
+  category.feed.innerHTML = items.map((report, index) => {
+    const summary = String(report.resume || report.contenu || "Résumé non disponible.").replace(/\s+/g, " ").trim();
+    const preview = summary.length > 220 ? `${summary.slice(0, 217).trimEnd()}…` : summary;
+    return `
+      <li data-type="${category.type}" style="animation-delay: ${index * 80}ms">
+        <p class="meta mono"><b>${category.label}</b> · ${formatTransmissionDate(report.date)} · ${escapeHtml(report.reference || "")}</p>
+        <h4>${escapeHtml(report.objet || "Rapport sans titre")}</h4>
+        <p>${escapeHtml(preview)}</p>
+      </li>`;
+  }).join("");
 }
-document.querySelectorAll(".chip").forEach((chip) =>
-  chip.addEventListener("click", () => {
-    document.querySelector(".chip.active").classList.remove("active");
-    chip.classList.add("active");
-    renderFeed(chip.dataset.filter);
-  })
-);
-renderFeed();
+
+async function loadTransmissionFeeds() {
+  let reports;
+  let loadError;
+  for (const url of ["missions/rapports.php", "missions/data/rapports.json"]) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error(`Chargement impossible (${response.status}) : ${url}`);
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error(`Format de rapports invalide : ${url}`);
+      reports = data;
+      break;
+    } catch (error) {
+      loadError = error;
+    }
+  }
+
+  if (!reports) {
+    console.error("Impossible de charger les rapports du journal des transmissions.", loadError);
+    CATEGORIES_TRANSMISSIONS.forEach(({ feed }) => {
+      feed.innerHTML = '<li class="empty mono">> Rapports momentanément indisponibles.</li>';
+    });
+    return;
+  }
+
+  CATEGORIES_TRANSMISSIONS.forEach((category) => renderTransmissionFeed(category, reports));
+}
+loadTransmissionFeeds();
 
 const io = new IntersectionObserver((entries) => {
   entries.forEach((e) => {

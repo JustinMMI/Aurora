@@ -195,6 +195,9 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 }
 .chip:hover { color: var(--text); }
 .chip.active { color: var(--bg); background: var(--primary); border-color: var(--primary); }
+.transmission-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 1.5rem; }
+.transmission-column { min-width: 0; }
+.transmission-column > h3 { color: var(--primary); font-size: 1.35rem; margin-bottom: 1rem; }
 .feed { list-style: none; border-left: 1px solid var(--line); margin-left: .5rem; }
 .feed li { position: relative; padding: 0 0 2rem 2rem; animation: fadeIn .5s both; }
 .feed li::before {
@@ -207,8 +210,9 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .feed .meta b { color: var(--primary); }
 .feed li[data-type="alerte"] .meta b { color: var(--warn); }
 .feed li[data-type="bord"] .meta b { color: var(--accent); }
-.feed h3 { margin: .2rem 0 .3rem; font-size: 1.15rem; }
+.feed h4 { margin: .2rem 0 .3rem; font-size: 1.15rem; }
 .feed p { color: var(--muted); max-width: 46rem; }
+.transmissions-link { margin-top: 1rem; }
 @keyframes fadeIn { from { opacity: 0; transform: translateX(-8px); } }
 
 
@@ -263,6 +267,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   }
   .menu.open { transform: none; opacity: 1; pointer-events: auto; }
   .grid-3, .crew { grid-template-columns: 1fr; }
+  .transmission-columns { grid-template-columns: 1fr; gap: 1.5rem; }
   .hide-sm { display: none; }
   .hud { position: static; margin-top: 2rem; }
 }
