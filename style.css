@@ -413,7 +413,10 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .veille-bandeau[data-etat="stable"] { --veille: var(--ok); }
 .veille-bandeau .veille-pulse { width: 13px; height: 13px; }
 .vb-label { font-size: 1rem; color: var(--muted); }
-.vb-statut { font-size: 1.2rem; font-weight: 600; color: var(--veille); }
+.vb-statut {
+  flex-shrink: 1; min-width: 0; font-size: clamp(1.8rem, 3.5vw, 3rem);
+  font-weight: 700; line-height: 1.05; text-align: center; white-space: normal; color: var(--veille);
+}
 .veille-bandeau > .vb-titre { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 36ch; }
 .vb-voir { color: var(--veille); font-size: 1.1rem; transition: transform .2s; }
 .veille-bandeau:hover .vb-voir { transform: translateX(4px); }
@@ -423,5 +426,5 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 @media (max-width: 560px) {
   .veille-bandeau { justify-content: flex-start; flex-wrap: wrap; gap: .6rem; padding: .7rem 1rem; }
   .vb-label { display: none; }
-  .vb-statut { font-size: .74rem; flex-basis: 100%; order: -1; }
+  .vb-statut { font-size: clamp(1.35rem, 5vw, 1.8rem); flex-basis: 100%; order: -1; text-align: left; }
 }
