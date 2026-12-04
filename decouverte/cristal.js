@@ -44,6 +44,35 @@ const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
 
 let mixer = null;
+let cristalGroupe = null;
+let pulseAura = null;
+
+window.addEventListener("nova:light-pulse", ({ detail }) => {
+  if (!detail) return;
+
+  const pulse = Math.max(0, Math.min(1, (detail.amplitude - 0.12) / 0.88));
+  const scale = 1 + pulse * 0.62;
+  const glow = 0.35 + pulse * 1.65;
+
+  if (pulseAura) {
+    pulseAura.style.transform = `scale(${scale.toFixed(3)})`;
+    pulseAura.style.opacity = Math.min(1, glow).toFixed(3);
+  }
+
+  if (cristalGroupe) {
+    cristalGroupe.scale.setScalar(1 + pulse * 0.08);
+    cristalGroupe.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      materials.forEach((material) => {
+        if (material?.emissive) material.emissiveIntensity = 0.25 + pulse * 1.6;
+      });
+    });
+  }
+});
+
+const auraElement = document.querySelector(".crystal-aura");
+if (auraElement) pulseAura = auraElement;
 
 loader.load(
   "../assets/3d/cristal.glb",
@@ -109,9 +138,9 @@ loader.load(
     camera.lookAt(0, 0, 0);
     controls.target.set(0, 0, 0);
 
-    const groupe = new THREE.Group();
-    groupe.add(cristal);
-    scene.add(groupe);
+    cristalGroupe = new THREE.Group();
+    cristalGroupe.add(cristal);
+    scene.add(cristalGroupe);
 
     if (gltf.animations.length) {
       mixer = new THREE.AnimationMixer(cristal);

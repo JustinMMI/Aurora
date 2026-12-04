@@ -21,9 +21,9 @@ canvas.width = sizeOnScreen.width * pixelRatio;
 canvas.height = sizeOnScreen.height * pixelRatio;
 canvas.style.width = canvas.width / pixelRatio + "px";
 canvas.style.height = canvas.height / pixelRatio + "px";
-c.fillStyle = "#181818";
+c.fillStyle = "#02091e";
 c.fillRect(0, 0, canvas.width, canvas.height);
-c.strokeStyle = "#33ee55";
+c.strokeStyle = "#86fff6";
 c.beginPath();
 c.moveTo(0, canvas.height / 2);
 c.lineTo(canvas.width, canvas.height / 2);
@@ -106,10 +106,15 @@ const draw = () => {
 	const primaryBeat = smoothPulse(beatPhase, 0.08, 0.15, 0.35);
 	const secondaryBeat = 1.65 * smoothPulse(beatPhase, 0.1, 0.22, 0.58);
 	const heartbeatAmplitude = 0.12 + 0.88 * Math.max(primaryBeat, secondaryBeat);
+	window.dispatchEvent(new CustomEvent("nova:light-pulse", {
+		detail: { amplitude: heartbeatAmplitude, phase: beatPhase }
+	}));
 	const displaySpeed = 4;
 	displayOffset = (displayOffset + (displaySpeed / 100) * ac.sampleRate * elapsed) % waveformData.length;
 	segmentWidth = canvas.width / analyser.frequencyBinCount;
+	c.fillStyle = "rgba(2, 9, 30, 0.22)";
 	c.fillRect(0, 0, canvas.width, canvas.height);
+	c.strokeStyle = "#86fff6";
 	c.beginPath();
 	for (let i = 1; i < analyser.frequencyBinCount; i += 1) {
 		let x = i * segmentWidth;

@@ -38,6 +38,56 @@ body {
   margin-top: .35rem;
 }
 
+.crystal-aura {
+  transform: scale(.72);
+  opacity: .45;
+  animation: none;
+}
+
+.oscilloscope-frame {
+  position: relative;
+  width: min(100% - 2.5rem, 1180px);
+  margin: 1.5rem auto 2rem;
+  padding: 1rem 1.25rem 1.25rem;
+  overflow: hidden;
+  border: 1px solid #86fff655;
+  background: linear-gradient(145deg, #07143a, #020822);
+  box-shadow: inset 0 0 30px #86fff60c, 0 14px 40px #0005;
+}
+
+.oscilloscope-frame canvas#canvas {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: 150px;
+  background: #02091e;
+  border: 1px solid #86fff622;
+}
+
+.oscilloscope-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .75rem;
+  color: #86fff6;
+  font-size: .68rem;
+  letter-spacing: .12em;
+}
+
+.oscilloscope-heading p {
+  margin: 0;
+}
+
+#canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: 150px;
+  background: #02091e;
+  border: 1px solid #86fff622;
+}
+
 .crystal-admin-button {
   pointer-events: auto;
   top: 1.25rem;

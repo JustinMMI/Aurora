@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="disposition.css?v=2">
   <link rel="stylesheet" href="da-aurora.css?v=3">
   <link rel="stylesheet" href="faq-admin.css?v=3">
-  <link rel="stylesheet" href="batement.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
   </script>
@@ -136,7 +135,13 @@
         <span>faible, mesurable</span>
       </div>
     </section>
-    <canvas id="canvas"></canvas>
+    <section class="oscilloscope-frame" aria-label="Oscilloscope de la pulsation lumineuse">
+      <header class="oscilloscope-heading">
+        <p class="mono eyebrow">SIGNAL LUMINEUX</p>
+        <span class="mono">CYCLE · 4,7 S</span>
+      </header>
+      <canvas id="canvas" aria-label="Visualisation de la pulsation lumineuse"></canvas>
+    </section>
     <section class="discovery-feed" aria-labelledby="feed-title">
       <header>
         <p class="mono eyebrow">02 / JOURNAL SCIENTIFIQUE</p>
