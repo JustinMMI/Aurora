@@ -1,42 +1,341 @@
-.faq-orbit{grid-row:1/3;display:flex;flex-direction:column;justify-content:space-evenly;gap:1.25rem;min-width:0}
-.faq-left{grid-column:1}.faq-right{grid-column:3}
-.faq-orbit .question-card{width:100%;margin:0}
-.faq-orbit .question-card::after{top:50%;width:2.4rem;z-index:-1;pointer-events:none}
-.faq-left .question-card::after{left:100%;right:auto}
-.faq-right .question-card::after{left:auto;right:100%}
-.discovery-admin-dialog{width:min(980px,94vw);max-height:92vh;margin:auto;padding:0;border:0;background:transparent;color:inherit}
-.discovery-admin-dialog::backdrop{background:rgba(0,6,35,.82);backdrop-filter:blur(4px)}
-#admin-panel.doc{box-sizing:border-box;max-height:88vh;overflow-y:auto;margin:0;padding:clamp(1.35rem,4vw,2.4rem);border:0;border-top:6px solid var(--primary);border-radius:6px;background:#fbf6e6;color:#000b41;box-shadow:0 30px 80px rgba(0,0,0,.5);font-size:1rem}
-#admin-panel .doc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding-bottom:1rem;border-bottom:2px solid #000b41}
-#admin-panel .doc-head h2{margin:0;line-height:1.1;font-size:clamp(1.6rem,4vw,2rem);padding-right:0}
-#admin-panel .doc-org{margin-bottom:.3rem;color:#4b4f7a;font-size:.68rem}
-#admin-panel #admin-close{flex:none;padding:.2rem .4rem;border:0;background:transparent;color:#4b4f7a;font-size:1.35rem;cursor:pointer}
-#admin-panel #admin-close:hover{color:#000b41}
-#admin-panel .eyebrow{color:#4b4f7a}
-#admin-panel .recommended{padding:1rem;border:1px solid #d5cdb3;border-radius:6px;margin:1.25rem 0}
-#admin-panel .recommended>b{color:#4b4f7a;font-size:.68rem}
-#admin-panel .recommended div{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
-#admin-panel .recommended span{padding:.35rem .55rem;border:1px solid #bddbd5;border-radius:999px;background:#e8f4f3;color:#0f625c;font-size:.82rem}
-#admin-panel .faq-admin{margin:1.5rem 0;padding-top:1.2rem;border-top:2px solid #000b41}
-#admin-panel .faq-admin h3,#admin-panel .drafts h3{margin:0 0 .7rem;color:#4b4f7a;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
-#admin-panel #faq-form{display:grid;grid-template-columns:2fr 1fr;gap:.8rem 1rem;margin:1rem 0}
-#admin-panel #faq-form label,#admin-panel #update-form label{display:grid;gap:.4rem;color:#4b4f7a;font:600 .68rem "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase}
-#admin-panel #faq-form label:nth-child(2){grid-column:1/-1}
-#admin-panel #faq-form input,#admin-panel #faq-form textarea,#admin-panel #update-form input,#admin-panel #update-form textarea,#admin-panel #update-form select{box-sizing:border-box;width:100%;padding:.65rem .8rem;border:1px solid #d5cdb3;border-radius:6px;background:#fff;color:#000b41;font:400 1rem "Actor",sans-serif;letter-spacing:0;text-transform:none}
-#admin-panel #faq-form input:focus,#admin-panel #faq-form textarea:focus,#admin-panel #update-form input:focus,#admin-panel #update-form textarea:focus,#admin-panel #update-form select:focus{outline:2px solid #000b41;outline-offset:-1px}
-#admin-panel #faq-form input[type=number]{max-width:10rem}
-#admin-panel #faq-form .form-actions{grid-column:1/-1}
-#admin-panel #update-form{display:grid;gap:1rem;padding-top:1.5rem;border-top:1px solid #d5cdb3}
-#admin-panel .form-actions{display:flex;gap:.65rem;flex-wrap:wrap}
-#admin-panel .form-actions button,#admin-panel .draft-item button{padding:.65rem .9rem;border:1px solid #000b41;border-radius:5px;background:#000b41;color:#fbf6e6;cursor:pointer}
-#admin-panel .form-actions button:hover,#admin-panel .draft-item button:hover{background:#26376d}
-#admin-panel .form-actions button:focus-visible,#admin-panel .draft-item button:focus-visible{outline:2px solid #1b948a;outline-offset:2px}
-#admin-panel .admin-message{min-height:1.2em;margin:.4rem 0;color:#0f7a5a;font-size:.82rem}
-#admin-panel .drafts{margin-top:1.5rem;padding-top:1.2rem;border-top:2px solid #000b41}
-#admin-panel .draft-item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;border-top:1px solid #d5cdb3}
-#admin-panel .draft-item p{margin:0;color:#000b41}
-#admin-panel .faq-actions{display:flex;gap:.5rem;flex:none}
-#admin-panel .faq-actions button:last-child{border-color:#c0262d;background:#fff;color:#a51f25}
-.faq-admin h3{margin-bottom:1rem}
-.faq-actions{display:flex;gap:.5rem}
-@media(max-width:760px){.specimen{display:flex;flex-direction:column}.specimen-art{order:0}.faq-orbit{display:contents}.faq-orbit .question-card{order:var(--faq-order,1)}.faq-orbit .question-card::after{display:none}.q-left-top,.q-left-bottom,.q-right-top,.q-right-bottom{grid-column:auto;grid-row:auto}.faq-orbit:after{display:none}#admin-panel #faq-form{grid-template-columns:1fr}#admin-panel #faq-form label:nth-child(2),#admin-panel #faq-form .form-actions{grid-column:auto}#admin-panel .draft-item{align-items:flex-start;flex-direction:column}.discovery-admin-dialog{width:calc(100vw - 1rem)}}
+.faq-orbit {
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.faq-left {
+  grid-column: 1;
+}
+
+.faq-right {
+  grid-column: 3;
+}
+
+.faq-orbit .question-card {
+  width: 100%;
+  margin: 0;
+}
+
+.faq-orbit .question-card::after {
+  top: 50%;
+  width: 2.4rem;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.faq-left .question-card::after {
+  left: 100%;
+  right: auto;
+}
+
+.faq-right .question-card::after {
+  left: auto;
+  right: 100%;
+}
+
+.discovery-admin-dialog {
+  width: min(980px, 94vw);
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.discovery-admin-dialog::backdrop {
+  background: rgba(0, 6, 35, .82);
+  backdrop-filter: blur(4px);
+}
+
+#admin-panel.doc {
+  box-sizing: border-box;
+  max-height: 88vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: clamp(1.35rem, 4vw, 2.4rem);
+  border: 0;
+  border-top: 6px solid var(--primary);
+  border-radius: 6px;
+  background: #fbf6e6;
+  color: #000b41;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  font-size: 1rem;
+}
+
+#admin-panel .doc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #000b41;
+}
+
+#admin-panel .doc-head h2 {
+  margin: 0;
+  line-height: 1.1;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  padding-right: 0;
+}
+
+#admin-panel .doc-org {
+  margin-bottom: .3rem;
+  color: #4b4f7a;
+  font-size: .68rem;
+}
+
+#admin-panel #admin-close {
+  flex: none;
+  padding: .2rem .4rem;
+  border: 0;
+  background: transparent;
+  color: #4b4f7a;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+#admin-panel #admin-close:hover {
+  color: #000b41;
+}
+
+#admin-panel .eyebrow {
+  color: #4b4f7a;
+}
+
+#admin-panel .recommended {
+  padding: 1rem;
+  border: 1px solid #d5cdb3;
+  border-radius: 6px;
+  margin: 1.25rem 0;
+}
+
+#admin-panel .recommended > b {
+  color: #4b4f7a;
+  font-size: .68rem;
+}
+
+#admin-panel .recommended div {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .7rem;
+}
+
+#admin-panel .recommended span {
+  padding: .35rem .55rem;
+  border: 1px solid #bddbd5;
+  border-radius: 999px;
+  background: #e8f4f3;
+  color: #0f625c;
+  font-size: .82rem;
+}
+
+#admin-panel .faq-admin {
+  margin: 1.5rem 0;
+  padding-top: 1.2rem;
+  border-top: 2px solid #000b41;
+}
+
+#admin-panel .faq-admin h3,
+#admin-panel .drafts h3 {
+  margin: 0 0 .7rem;
+  color: #4b4f7a;
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+#admin-panel #faq-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: .8rem 1rem;
+  margin: 1rem 0;
+}
+
+#admin-panel #faq-form label,
+#admin-panel #update-form label {
+  display: grid;
+  gap: .4rem;
+  color: #4b4f7a;
+  font: 600 .68rem "JetBrains Mono", monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+#admin-panel #faq-form label:nth-child(2) {
+  grid-column: 1 / -1;
+}
+
+#admin-panel #faq-form input,
+#admin-panel #faq-form textarea,
+#admin-panel #update-form input,
+#admin-panel #update-form textarea,
+#admin-panel #update-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .65rem .8rem;
+  border: 1px solid #d5cdb3;
+  border-radius: 6px;
+  background: #fff;
+  color: #000b41;
+  font: 400 1rem "Actor", sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#admin-panel #faq-form input:focus,
+#admin-panel #faq-form textarea:focus,
+#admin-panel #update-form input:focus,
+#admin-panel #update-form textarea:focus,
+#admin-panel #update-form select:focus {
+  outline: 2px solid #000b41;
+  outline-offset: -1px;
+}
+
+#admin-panel #faq-form input[type=number] {
+  max-width: 10rem;
+}
+
+#admin-panel #faq-form .form-actions {
+  grid-column: 1 / -1;
+}
+
+#admin-panel #update-form {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #d5cdb3;
+}
+
+#admin-panel .form-actions {
+  display: flex;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+
+#admin-panel .form-actions button,
+#admin-panel .draft-item button {
+  padding: .65rem .9rem;
+  border: 1px solid #000b41;
+  border-radius: 5px;
+  background: #000b41;
+  color: #fbf6e6;
+  cursor: pointer;
+}
+
+#admin-panel .form-actions button:hover,
+#admin-panel .draft-item button:hover {
+  background: #26376d;
+}
+
+#admin-panel .form-actions button:focus-visible,
+#admin-panel .draft-item button:focus-visible {
+  outline: 2px solid #1b948a;
+  outline-offset: 2px;
+}
+
+#admin-panel .admin-message {
+  min-height: 1.2em;
+  margin: .4rem 0;
+  color: #0f7a5a;
+  font-size: .82rem;
+}
+
+#admin-panel .drafts {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 2px solid #000b41;
+}
+
+#admin-panel .draft-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .8rem 0;
+  border-top: 1px solid #d5cdb3;
+}
+
+#admin-panel .draft-item p {
+  margin: 0;
+  color: #000b41;
+}
+
+#admin-panel .faq-actions {
+  display: flex;
+  gap: .5rem;
+  flex: none;
+}
+
+#admin-panel .faq-actions button:last-child {
+  border-color: #c0262d;
+  background: #fff;
+  color: #a51f25;
+}
+
+.faq-admin h3 {
+  margin-bottom: 1rem;
+}
+
+.faq-actions {
+  display: flex;
+  gap: .5rem;
+}
+
+@media (max-width: 760px) {
+  .specimen {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .specimen-art {
+    order: 0;
+  }
+
+  .faq-orbit {
+    display: contents;
+  }
+
+  .faq-orbit .question-card {
+    order: var(--faq-order, 1);
+  }
+
+  .faq-orbit .question-card::after {
+    display: none;
+  }
+
+  .q-left-top,
+  .q-left-bottom,
+  .q-right-top,
+  .q-right-bottom {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .faq-orbit:after {
+    display: none;
+  }
+
+  #admin-panel #faq-form {
+    grid-template-columns: 1fr;
+  }
+
+  #admin-panel #faq-form label:nth-child(2),
+  #admin-panel #faq-form .form-actions {
+    grid-column: auto;
+  }
+
+  #admin-panel .draft-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .discovery-admin-dialog {
+    width: calc(100vw - 1rem);
+  }
+}

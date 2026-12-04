@@ -1,12 +1,20 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Découverte NOVA — Centre de Contrôle Aurora</title>
   <meta name="description" content="Dossier scientifique et mises à jour de la découverte du secteur 7.">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
-  <link rel="stylesheet" href="../style.css?v=veille11"><link rel="stylesheet" href="decouverte.css?v=4"><link rel="stylesheet" href="disposition.css?v=2"><link rel="stylesheet" href="da-aurora.css?v=3"><link rel="stylesheet" href="faq-admin.css?v=3">
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+  <link rel="stylesheet" href="../style.css?v=veille11">
+  <link rel="stylesheet" href="decouverte.css?v=4">
+  <link rel="stylesheet" href="disposition.css?v=2">
+  <link rel="stylesheet" href="da-aurora.css?v=3">
+  <link rel="stylesheet" href="faq-admin.css?v=3">
+  <link rel="stylesheet" href="batement.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
   <style>
     .specimen-art {
       justify-self: center;
@@ -107,12 +115,28 @@
     <section class="observations" id="observations">
       <div class="specimen" aria-label="Questions sur la structure">
         <div class="faq-orbit faq-left" id="faq-left"></div>
-        <div class="specimen-art"><div class="specimen-glow"></div><div class="planet-3d crystal-3d" id="planet3d" aria-label="Modèle 3D de la structure cristalline" style="position:relative;z-index:3;width:100%;height:100%;min-height:430px;pointer-events:auto"></div><span class="mono specimen-caption">STRUCTURE · SECTEUR 7</span></div>
+        <div class="specimen-art">
+          <div class="specimen-glow"></div>
+          <div class="planet-3d crystal-3d" id="planet3d" aria-label="Modèle 3D de la structure cristalline" style="position:relative;z-index:3;width:100%;height:100%;min-height:430px;pointer-events:auto"></div>
+          <span class="mono specimen-caption">STRUCTURE · SECTEUR 7</span>
+        </div>
         <div class="faq-orbit faq-right" id="faq-right"></div>
       </div>
-      <div class="science-strip"><span class="mono">MESURE 01</span><strong>3,2 <small>m</small></strong><span>hauteur observée</span><i></i><span class="mono">CYCLE LUMINEUX</span><strong>4,7 <small>s</small></strong><span>période mesurée</span><i></i><span class="mono">CHAMP E.M.</span><strong>Détecté</strong><span>faible, mesurable</span></div>
+      <div class="science-strip">
+        <span class="mono">MESURE 01</span>
+        <strong>3,2 <small>m</small></strong>
+        <span>hauteur observée</span>
+        <i></i>
+        <span class="mono">CYCLE LUMINEUX</span>
+        <strong>4,7 <small>s</small></strong>
+        <span>période mesurée</span>
+        <i></i>
+        <span class="mono">CHAMP E.M.</span>
+        <strong>Détecté</strong>
+        <span>faible, mesurable</span>
+      </div>
     </section>
-
+    <canvas id="canvas"></canvas>
     <section class="discovery-feed" aria-labelledby="feed-title">
       <header>
         <p class="mono eyebrow">02 / JOURNAL SCIENTIFIQUE</p>
@@ -123,17 +147,61 @@
         <p class="feed-loading mono">Connexion au journal…</p>
       </div>
     </section>
-    <section class="admin-entry"><dialog class="doc-dialog discovery-admin-dialog" id="admin-dialog" aria-labelledby="admin-title"><div id="admin-panel" class="doc discovery-admin-document">
-      <div class="doc-head admin-header"><div><p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · ACCÈS RESTREINT</p><h2 id="admin-title">Administration découverte</h2></div><button id="admin-close" type="button" class="doc-fermer" aria-label="Fermer">✕</button></div>
-      <div class="recommended"><b class="mono">MOTS RECOMMANDÉS</b><div id="recommended-words"></div></div>
-      <section class="faq-admin"><h3>Gérer la FAQ</h3><form id="faq-form"><input type="hidden" name="id"><label>Question<input name="question" maxlength="220" required></label><label>Réponse<textarea name="answer" rows="3" maxlength="3000" required></textarea></label><label>Ordre d’affichage<input type="number" name="sort_order" min="0" max="9999" value="10" required></label><div class="form-actions"><button type="submit">Enregistrer la FAQ</button><button type="button" id="faq-cancel" hidden>Annuler la modification</button></div></form><p id="faq-message" class="admin-message" role="status"></p><div id="faq-admin-list"></div></section>
-      <form id="update-form"><h3>Créer une mise à jour</h3><label>Catégorie<select name="category"><option>Observation</option><option>Mesure</option><option>Communication officielle</option><option>Protocole NOVA</option></select></label><label>Titre<input name="title" required maxlength="180"></label><label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label><p class="admin-message" id="admin-message" role="status"></p><div class="form-actions"><button type="button" id="save-draft">Enregistrer comme brouillon</button><button type="submit">Publier la mise à jour</button></div></form>
-      <div class="drafts"><h3>Brouillons</h3><div id="draft-list"></div></div>
-    </div></dialog></section>
+    <section class="admin-entry">
+      <dialog class="doc-dialog discovery-admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
+        <div id="admin-panel" class="doc discovery-admin-document">
+          <div class="doc-head admin-header">
+            <div>
+              <p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · ACCÈS RESTREINT</p>
+              <h2 id="admin-title">Administration découverte</h2>
+            </div>
+            <button id="admin-close" type="button" class="doc-fermer" aria-label="Fermer">✕</button>
+          </div>
+          <div class="recommended">
+            <b class="mono">MOTS RECOMMANDÉS</b>
+            <div id="recommended-words"></div>
+          </div>
+          <section class="faq-admin">
+            <h3>Gérer la FAQ</h3>
+            <form id="faq-form">
+              <input type="hidden" name="id">
+              <label>Question<input name="question" maxlength="220" required></label>
+              <label>Réponse<textarea name="answer" rows="3" maxlength="3000" required></textarea></label>
+              <label>Ordre d’affichage<input type="number" name="sort_order" min="0" max="9999" value="10" required></label>
+              <div class="form-actions">
+                <button type="submit">Enregistrer la FAQ</button>
+                <button type="button" id="faq-cancel" hidden>Annuler la modification</button>
+              </div>
+            </form>
+            <p id="faq-message" class="admin-message" role="status"></p>
+            <div id="faq-admin-list"></div>
+          </section>
+          <form id="update-form">
+            <h3>Créer une mise à jour</h3>
+            <label>Catégorie<select name="category"><option>Observation</option><option>Mesure</option><option>Communication officielle</option><option>Protocole NOVA</option></select></label>
+            <label>Titre<input name="title" required maxlength="180"></label>
+            <label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label>
+            <p class="admin-message" id="admin-message" role="status"></p>
+            <div class="form-actions">
+              <button type="button" id="save-draft">Enregistrer comme brouillon</button>
+              <button type="submit">Publier la mise à jour</button>
+            </div>
+          </form>
+          <div class="drafts">
+            <h3>Brouillons</h3>
+            <div id="draft-list"></div>
+          </div>
+        </div>
+      </dialog>
+    </section>
   </main>
-  <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Dossier de découverte · Secteur 7</p></footer>
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Dossier de découverte · Secteur 7</p>
+  </footer>
   <script src="../js/header-loader.js?v=5"></script>
   <script src="decouverte.js?v=3"></script>
   <script type="module" src="cristal.js?v=10"></script>
+  <script src="batement.js"></script>
 </body>
 </html>
