@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord — Aurora</title>
+  <meta name="description" content="Tableau de bord de la mission AURORA.">
+  <link href="https://fonts.googleapis.com/css2?family=Actor&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../style.css?v=veille11">
+  <link rel="stylesheet" href="../degrade.css?v=dev">
+  <link rel="stylesheet" href="../carte-de-suivi/carte.css?v=17">
+  <link rel="stylesheet" href="tableau.css">
+  <script src="../js/degrade.js"></script>
+</head>
+<body>
+
+  <div data-site-header data-page="dashboard" data-endpoint="../header.php"></div>
+
+  <main class="tableau">
+
+    <h1>Tableau de bord</h1>
+    <p class="sub">Les chiffres de la mission, la carte du secteur 7 et les grands événements depuis l'arrivée en orbite.</p>
+    <p class="tableau-maj mono">Mis à jour le <time id="maj"></time></p>
+
+    <section>
+      <h2>Chiffres clés</h2>
+      <div class="tableau-chiffres" id="chiffres"></div>
+    </section>
+
+    <section>
+      <h2>Secteur 7</h2>
+      <div class="tableau-secteur">
+        <div class="eva-map-panel">
+          <div class="eva-map-top mono">
+            <span>SECTEUR 7</span>
+            <a class="eva-status" id="eva-statut" href="../carte-de-suivi/carte.html"><i></i><span>Chargement</span></a>
+          </div>
+          <svg id="tableau-carte" viewBox="0 0 960 800">
+            <image class="map-background" href="../assets/images/carte.png" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
+            <g class="map-tint"><rect width="960" height="800"/></g>
+            <g id="parcours"></g>
+            <g id="tuiles"></g>
+            <g id="rover"></g>
+            <g id="points"></g>
+          </svg>
+        </div>
+
+        <div class="tableau-legende">
+          <h3>Points d'intérêt</h3>
+          <ol id="liste-points"></ol>
+          <ul class="tableau-cles mono">
+            <li><i class="cle-parcours"></i>Parcours de l'EVA</li>
+            <li><i class="cle-visite"></i>Mise à jour</li>
+            <li><i class="cle-rover"></i>Navette</li>
+          </ul>
+          <a class="btn" href="../carte-de-suivi/carte.html">Voir le suivi EVA</a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Chronologie</h2>
+      <!-- plus utile, car json
+         <div class="filters" role="group" aria-label="Filtrer la chronologie">
+        <button class="chip active" type="button" data-filtre="tout" aria-pressed="true">Tout</button>
+        <button class="chip" type="button" data-filtre="mission" aria-pressed="false">Mission</button>
+        <button class="chip" type="button" data-filtre="eva" aria-pressed="false">EVA</button>
+        <button class="chip" type="button" data-filtre="decouverte" aria-pressed="false">Découvertes</button>
+        <button class="chip" type="button" data-filtre="communication" aria-pressed="false">Communications</button>
+        <button class="chip" type="button" data-filtre="incident" aria-pressed="false">Incidents</button>
+      </div>  -->
+      <ol class="feed" id="chronologie"></ol>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
+  </footer>
+
+  <script src="../js/header-loader.js?v=8"></script>
+  <script type="module" src="tableau.js"></script>
+  <script src="../js/veille.js?v=10" data-api="../missions/rapports.php" data-rapports="../missions/missions.html"></script>
+</body>
+</html>

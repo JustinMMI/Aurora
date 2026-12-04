@@ -88,6 +88,7 @@ function configureHeader(header, page) {
     tracking: { base: "../", current: "" },
     discovery: { base: "../", current: "discovery" },
     crisis: { base: "../", current: "crisis" },
+    dashboard: { base: "../", current: "dashboard" },
   };
   const route = routes[page];
   if (!route) throw new Error(`Unknown shared header page: ${page}`);
@@ -105,6 +106,7 @@ function configureHeader(header, page) {
     eva: `${route.base}carte-de-suivi/carte.html`,
     discovery: `${route.base}decouverte/decouverte.html`,
     crisis: `${route.base}urgence/urgence.html`,
+    dashboard: `${route.base}tableau-de-bord/tableau.html`,
   };
   Object.entries(links).forEach(([key, href]) => {
     const link = header.querySelector(`[data-header-link="${key}"]`);
