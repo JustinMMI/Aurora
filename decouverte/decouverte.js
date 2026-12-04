@@ -40,7 +40,19 @@ async function post(action,fields={}){
       const existing=draftId?data.drafts.find(item=>item.id===draftId):null;
       if(draftId&&!existing)throw new Error('Brouillon introuvable.');
       const item=existing||{id:data.nextId++,created_at:new Date().toISOString()};
-      Object.assign(item,{title:fields.title,body:fields.body,category:fields.category});
+      const newImages=[];
+      for(const image of (Array.isArray(fields.images)?fields.images:[])){
+        if(typeof image==='string'){
+          newImages.push(image);
+        }else{
+          if(image.size>450*1024)throw new Error('En mode aperçu, chaque image doit rester sous 450 Ko après compression.');
+          newImages.push(await readImage(image));
+        }
+      }
+      const science=JSON.parse(fields.metrics||'{}');
+      Object.assign(item,{title:fields.title,body:fields.body,category:fields.category,metrics:science});
+      item.images=[...(item.images||[]),...newImages];
+      if(item.images.length>5)throw new Error('Une actualité peut contenir au maximum 5 images.');
       if(action==='publish'){
         const terms=localForbidden(`${item.title}\n${item.body}`);
         if(terms.length)throw Object.assign(new Error('Publication bloquée : retire les termes interdits.'),{terms});
@@ -57,7 +69,21 @@ async function post(action,fields={}){
     if(action==='publish_draft'){const draft=data.drafts.find(x=>x.id===Number(fields.id));if(!draft)throw new Error('Brouillon introuvable.');const terms=localForbidden(`${draft.title}\n${draft.body}`);if(terms.length)throw Object.assign(new Error('Publication bloquée : corrige le brouillon.'),{terms});draft.published_at=new Date().toISOString();data.updates.unshift(draft);data.drafts=data.drafts.filter(x=>x.id!==draft.id);localSave(data);return{ok:true};}
     throw new Error('Action locale inconnue.');
   }
-  const body=new URLSearchParams({action,code:accessCode,...fields});
+  const files=Array.isArray(fields.images)&&fields.images.some(file=>file instanceof File);
+  let body;
+  if(files){
+    body=new FormData();
+    body.append('action',action);
+    body.append('code',accessCode);
+    Object.entries(fields).forEach(([key,value])=>{
+      if(key==='images')value.forEach(file=>{if(file instanceof File)body.append('images[]',file);});
+      else body.append(key,String(value??''));
+    });
+  }else{
+    const formFields={...fields};
+    if(Array.isArray(formFields.images))formFields.images=JSON.stringify(formFields.images);
+    body=new URLSearchParams({action,code:accessCode,...formFields});
+  }
   const response=await fetch(API,{method:'POST',body});
   const data=await response.json();
   if(!response.ok)throw Object.assign(new Error(data.error||'Erreur serveur.'),{terms:data.terms});
@@ -89,6 +115,295 @@ function renderFaqAdmin(){
     actions.append(edit,remove);row.append(title,actions);root.append(row);
   });
 }
+function addMetricRow(metric={}){
+  const root=$('#metric-rows');
+  const row=document.createElement('div');
+  row.className='metric-input-row';
+
+  const category=document.createElement('input');
+  category.type='text';
+  category.name='metric-category';
+  category.placeholder='Catégorie, ex. Distance';
+  category.setAttribute('list','metric-category-suggestions');
+  category.value=metric.category||'';
+  category.setAttribute('aria-label','Catégorie de la donnée');
+
+  const value=document.createElement('input');
+  value.type='text';
+  value.name='metric-value';
+  value.placeholder='Valeur, ex. 3,2';
+  value.maxLength=80;
+  value.value=metric.value||'';
+  value.setAttribute('aria-label','Valeur de la donnée');
+
+  const unit=document.createElement('input');
+  unit.type='text';
+  unit.name='metric-unit';
+  unit.placeholder='Unité, ex. km';
+  unit.maxLength=20;
+  unit.value=metric.unit||'';
+  unit.setAttribute('aria-label','Unité de la donnée');
+
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.className='metric-remove-button';
+  remove.textContent='Retirer';
+  remove.addEventListener('click',()=>row.remove());
+
+  row.append(category,value,unit,remove);
+  root.append(row);
+}
+
+function collectMetrics(){
+  return [...document.querySelectorAll('.metric-input-row')]
+    .map(row=>({
+      category:row.querySelector('[name="metric-category"]').value.trim(),
+      value:row.querySelector('[name="metric-value"]').value.trim(),
+      unit:row.querySelector('[name="metric-unit"]').value.trim()
+    }))
+    .filter(metric=>metric.category||metric.value||metric.unit);
+}
+
+function addEvolutionPoint(point={}){
+  const row=document.createElement('div');
+  row.className='evolution-point-row';
+  row.innerHTML='<input type="text" name="point-label" maxlength="40" placeholder="Date ou étape"><input type="number" name="point-value" step="any" placeholder="Valeur"><button type="button" class="metric-remove-button">Retirer</button>';
+  row.querySelector('[name="point-label"]').value=point.label||'';
+  row.querySelector('[name="point-value"]').value=point.value??'';
+  row.querySelector('button').addEventListener('click',()=>row.remove());
+  $('#evolution-points').append(row);
+}
+
+function addChartEditor(chart={}){
+  const card=document.createElement('section');
+  card.className='chart-editor-card';
+  const heading=document.createElement('div');
+  heading.className='chart-editor-card-heading';
+  const title=document.createElement('input');
+  title.type='text';
+  title.name='chart-title';
+  title.maxLength=80;
+  title.placeholder='Titre du graphique';
+  title.value=chart.title||'';
+  const type=document.createElement('select');
+  type.name='chart-type';
+  [['bar','Barres'],['pie','Camembert'],['doughnut','Anneau'],['line','Courbe']].forEach(([value,label])=>{
+    const option=document.createElement('option');
+    option.value=value;
+    option.textContent=label;
+    type.append(option);
+  });
+  type.value=chart.type||'bar';
+  const removeChart=document.createElement('button');
+  removeChart.type='button';
+  removeChart.className='metric-remove-button';
+  removeChart.textContent='Supprimer le graphique';
+  removeChart.addEventListener('click',()=>card.remove());
+  heading.append(title,type,removeChart);
+
+  const points=document.createElement('div');
+  points.className='chart-data-points';
+  (chart.points?.length?chart.points:[{}]).forEach(point=>addChartPoint(points,point));
+
+  const addPoint=document.createElement('button');
+  addPoint.type='button';
+  addPoint.className='metric-add-button';
+  addPoint.textContent='Ajouter une valeur';
+  addPoint.addEventListener('click',()=>{
+    if(points.children.length>=12)return;
+    addChartPoint(points);
+  });
+  card.append(heading,points,addPoint);
+  $('#chart-editors').append(card);
+}
+
+function addChartPoint(root,point={}){
+  const row=document.createElement('div');
+  row.className='chart-point-row';
+  row.innerHTML='<input type="text" name="chart-label" maxlength="40" placeholder="Nom"><input type="number" name="chart-value" min="0" step="any" placeholder="Valeur"><button type="button" class="metric-remove-button">Retirer</button>';
+  row.querySelector('[name="chart-label"]').value=point.label||'';
+  row.querySelector('[name="chart-value"]').value=point.value??'';
+  row.querySelector('button').addEventListener('click',()=>row.remove());
+  root.append(row);
+}
+
+function collectScienceData(){
+  const pointRows=[...document.querySelectorAll('.evolution-point-row')];
+  const evolutionPoints=pointRows.map(row=>({
+    label:row.querySelector('[name="point-label"]').value.trim(),
+    value:row.querySelector('[name="point-value"]').value
+  })).filter(point=>point.label&&point.value!=='').map(point=>({...point,value:Number(point.value)}));
+  const evolutionName=$('#evolution-name').value.trim();
+  const charts=[...document.querySelectorAll('.chart-editor-card')].map(card=>({
+    title:card.querySelector('[name="chart-title"]').value.trim(),
+    type:card.querySelector('[name="chart-type"]').value,
+    points:[...card.querySelectorAll('.chart-point-row')].map(row=>({
+      label:row.querySelector('[name="chart-label"]').value.trim(),
+      value:row.querySelector('[name="chart-value"]').value
+    })).filter(point=>point.label&&point.value!=='').map(point=>({...point,value:Number(point.value)}))
+  })).filter(chart=>chart.points.length>=1);
+
+  return {
+    metrics:collectMetrics(),
+    evolution:evolutionPoints.length>=2?{name:evolutionName||'Évolution',points:evolutionPoints}:null,
+    charts
+  };
+}
+
+function renderScienceChart(container,chart){
+  if(!chart.points?.length)return;
+  const figure=document.createElement('figure');
+  figure.className='science-chart';
+  const caption=document.createElement('figcaption');
+  caption.textContent=chart.title||'Graphique scientifique';
+  const canvas=document.createElement('canvas');
+  canvas.height=150;
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',`${caption.textContent} : ${chart.points.map(point=>`${point.label}, ${point.value}`).join('; ')}`);
+  const legend=document.createElement('ul');
+  legend.className='chart-legend';
+  chart.points.forEach((point,index)=>{
+    const item=document.createElement('li');
+    const swatch=document.createElement('span');
+    swatch.className='chart-legend-swatch';
+    swatch.style.setProperty('--chart-color',`hsl(${174+index*47} 90% 68%)`);
+    const text=document.createElement('span');
+    text.textContent=`${point.label} · ${point.value}`;
+    item.append(swatch,text);
+    legend.append(item);
+  });
+  figure.append(caption,canvas,legend);
+  container.append(figure);
+
+  const draw=()=>{
+    const width=Math.max(280,canvas.clientWidth);
+    const height=150;
+    const ratio=window.devicePixelRatio||1;
+    canvas.width=width*ratio;
+    canvas.height=height*ratio;
+    const context=canvas.getContext('2d');
+    context.scale(ratio,ratio);
+    const values=chart.points.map(point=>Math.max(0,Number(point.value)||0));
+    const labels=chart.points.map(point=>String(point.label));
+    const colors=values.map((_,index)=>`hsl(${174+index*47} 90% 68%)`);
+    const max=Math.max(...values,1);
+    context.font='12px sans-serif';
+    context.fillStyle='#d9caef';
+    context.strokeStyle='#86fff644';
+    if(chart.type==='pie'||chart.type==='doughnut'){
+      const total=values.reduce((sum,value)=>sum+value,0)||1;
+      const radius=Math.min(88,height/2-12);
+      let angle=-Math.PI/2;
+      values.forEach((value,index)=>{
+        const next=angle+(value/total)*Math.PI*2;
+        context.beginPath();
+        context.moveTo(width/2,height/2);
+        context.arc(width/2,height/2,radius,angle,next);
+        context.closePath();
+        context.fillStyle=colors[index];
+        context.fill();
+        angle=next;
+      });
+      if(chart.type==='doughnut'){
+        context.beginPath();
+        context.arc(width/2,height/2,radius*.55,0,Math.PI*2);
+        context.fillStyle='#000b41';
+        context.fill();
+      }
+      return;
+    }
+    const left=42,right=12,top=18,bottom=45;
+    const plotWidth=width-left-right,plotHeight=height-top-bottom;
+    context.beginPath();
+    context.moveTo(left,top);
+    context.lineTo(left,top+plotHeight);
+    context.lineTo(width-right,top+plotHeight);
+    context.stroke();
+    if(chart.type==='line'){
+      context.beginPath();
+      values.forEach((value,index)=>{
+        const x=left+(values.length===1?plotWidth/2:index*plotWidth/(values.length-1));
+        const y=top+plotHeight-(value/max)*plotHeight;
+        index?context.lineTo(x,y):context.moveTo(x,y);
+      });
+      context.strokeStyle='#86fff6';
+      context.lineWidth=2;
+      context.stroke();
+      values.forEach((value,index)=>{
+        const x=left+(values.length===1?plotWidth/2:index*plotWidth/(values.length-1));
+        const y=top+plotHeight-(value/max)*plotHeight;
+        context.beginPath();
+        context.arc(x,y,4,0,Math.PI*2);
+        context.fillStyle=colors[index];
+        context.fill();
+      });
+    }else{
+      const slot=plotWidth/values.length;
+      values.forEach((value,index)=>{
+        const barWidth=slot*.62;
+        const barHeight=(value/max)*plotHeight;
+        context.fillStyle=colors[index];
+        context.fillRect(left+index*slot+(slot-barWidth)/2,top+plotHeight-barHeight,barWidth,barHeight);
+      });
+    }
+    labels.forEach((label,index)=>{
+      const x=left+(index+.5)*plotWidth/labels.length;
+      context.save();
+      context.translate(x,height-12);
+      context.rotate(-.25);
+      context.fillStyle='#d9caef';
+      context.fillText(label.slice(0,18),0,0);
+      context.restore();
+    });
+  };
+  new ResizeObserver(draw).observe(canvas);
+  draw();
+}
+
+function readImage(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.addEventListener('load',()=>resolve(reader.result));
+    reader.addEventListener('error',()=>reject(new Error('Impossible de lire une image.')));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareImages(files){
+  if(files.length>5)throw new Error('Choisis au maximum 5 images par actualité.');
+  const prepared=[];
+
+  for(const file of files){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      throw new Error('Choisis des images JPG, PNG ou WebP.');
+    }
+    if(file.size>10*1024*1024)throw new Error('Chaque image d’origine doit faire moins de 10 Mo.');
+
+    let bitmap;
+    try{
+      bitmap=await createImageBitmap(file);
+    }catch{
+      throw new Error('Impossible de décoder une image.');
+    }
+    if(bitmap.width*bitmap.height>60000000){bitmap.close();throw new Error('Une image dépasse la taille maximale autorisée.');}
+
+    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+    const imageCanvas=document.createElement('canvas');
+    imageCanvas.width=Math.round(bitmap.width*scale);
+    imageCanvas.height=Math.round(bitmap.height*scale);
+    const imageContext=imageCanvas.getContext('2d');
+    imageContext.drawImage(bitmap,0,0,imageCanvas.width,imageCanvas.height);
+    bitmap.close();
+
+    const blob=await new Promise(resolve=>imageCanvas.toBlob(resolve,'image/jpeg',.8));
+    if(!blob)throw new Error('Impossible de préparer une image.');
+    if(blob.size>1024*1024)throw new Error('Une image reste trop lourde après compression (maximum 1 Mo).');
+    prepared.push(new File([blob],`discovery-${Date.now()}-${prepared.length}.jpg`,{type:'image/jpeg'}));
+  }
+
+  return prepared;
+}
+
 function dateFR(value){const normalized=String(value).includes('T')?value:String(value).replace(' ','T')+'Z';return new Date(normalized).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Paris'});}
 async function loadFeed(){
   try{
@@ -97,7 +412,90 @@ async function loadFeed(){
     renderFaq(data.faq);
     const root=$('#updates');root.replaceChildren();
     if(!data.updates.length){const p=document.createElement('p');p.className='feed-loading mono';p.textContent='Aucune communication publiée pour le moment.';root.append(p);return;}
-    data.updates.forEach(u=>{const article=document.createElement('article');article.className='update-card';const meta=document.createElement('div');meta.className='update-meta';const category=document.createElement('span');category.textContent=`NOVA / ${u.category}`;const time=document.createElement('time');time.dateTime=u.published_at;time.textContent=dateFR(u.published_at);meta.append(category,time);const h=document.createElement('h3');h.textContent=u.title;const body=document.createElement('p');body.textContent=u.body;article.append(meta,h,body);root.append(article);});
+    data.updates.forEach(update=>{
+      const article=document.createElement('article');
+      article.className='update-card';
+      const meta=document.createElement('div');
+      meta.className='update-meta';
+      const category=document.createElement('span');
+      category.textContent=`NOVA / ${update.category}`;
+      const time=document.createElement('time');
+      time.dateTime=update.published_at;
+      time.textContent=dateFR(update.published_at);
+      meta.append(category,time);
+
+      const title=document.createElement('h3');
+      title.textContent=update.title;
+      const body=document.createElement('p');
+      body.textContent=update.body;
+      article.append(meta,title,body);
+
+      const science=Array.isArray(update.metrics)?{metrics:update.metrics}:update.metrics||{};
+      if(Array.isArray(science.metrics)&&science.metrics.length){
+        const metrics=document.createElement('div');
+        metrics.className='update-metrics';
+        science.metrics.forEach(metric=>{
+          const item=document.createElement('div');
+          const normalizedCategory=String(metric.category||'').trim().toLowerCase();
+          item.className=`update-metric${normalizedCategory==='note'?' update-metric-score':''}`;
+          const label=document.createElement('span');
+          label.className='update-metric-label';
+          label.textContent=metric.category;
+          const value=document.createElement('strong');
+          value.className='update-metric-value';
+          value.textContent=[metric.value,metric.unit].filter(Boolean).join(' ');
+          item.append(label,value);
+
+          const score=String(metric.value||'').match(/^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*$/);
+          if(normalizedCategory==='note'&&score){
+            const progress=document.createElement('meter');
+            progress.min=0;
+            progress.max=Number(score[2].replace(',','.'));
+            progress.value=Number(score[1].replace(',','.'));
+            progress.setAttribute('aria-label',`${metric.category} : ${metric.value}`);
+            item.append(progress);
+          }
+          metrics.append(item);
+        });
+        article.append(metrics);
+      }
+
+      if(science.evolution?.points?.length>=2){
+        const evolution=document.createElement('section');
+        evolution.className='update-science-block';
+        const chartPoints=science.evolution.points.map(point=>({label:point.label,value:point.value}));
+        renderScienceChart(evolution,{title:science.evolution.name||'Évolution',type:'line',points:chartPoints});
+        article.append(evolution);
+      }
+
+      if(Array.isArray(science.charts)&&science.charts.length){
+        const charts=document.createElement('section');
+        charts.className='update-science-block update-science-charts';
+        science.charts.forEach(chart=>renderScienceChart(charts,chart));
+        article.append(charts);
+      }
+
+      if(Array.isArray(update.images)&&update.images.length){
+        const gallery=document.createElement('div');
+        gallery.className='update-images';
+        update.images.forEach((source,index)=>{
+          const open=document.createElement('button');
+          open.type='button';
+          open.className='update-image-open';
+          open.setAttribute('aria-label',`Agrandir l’image ${index+1} de ${update.title}`);
+          const image=document.createElement('img');
+          image.src=source;
+          image.alt=`Visuel ${index+1} : ${update.title}`;
+          image.loading='lazy';
+          image.decoding='async';
+          open.append(image);
+          gallery.append(open);
+        });
+        article.append(gallery);
+      }
+
+      root.append(article);
+    });
   }catch{$('#updates').textContent='Journal momentanément indisponible.';}
 }
 async function refresh(){await loadFeed();}
@@ -127,6 +525,15 @@ async function loadDrafts(){
         form.elements.category.value=d.category||'Observation';
         form.elements.title.value=d.title;
         form.elements.body.value=d.body;
+        form.elements.images.value='';
+        $('#metric-rows').replaceChildren();
+        const science=Array.isArray(d.metrics)?{metrics:d.metrics}:d.metrics||{};
+        (science.metrics||[]).forEach(addMetricRow);
+        $('#evolution-name').value=science.evolution?.name||'';
+        $('#evolution-points').replaceChildren();
+        (science.evolution?.points||[]).forEach(addEvolutionPoint);
+        $('#chart-editors').replaceChildren();
+        (science.charts||[]).forEach(addChartEditor);
         form.querySelector('h3').textContent='Modifier le brouillon';
         form.querySelector('[type="submit"]').textContent='Publier la mise à jour';
         $('#save-draft').textContent='Enregistrer les modifications';
@@ -162,6 +569,11 @@ function clearDraftEdit(){
   const form=$('#update-form');
   form.reset();
   form.elements.draft_id.value='';
+  form.elements.images.value='';
+  $('#metric-rows').replaceChildren();
+  $('#evolution-name').value='';
+  $('#evolution-points').replaceChildren();
+  $('#chart-editors').replaceChildren();
   form.querySelector('h3').textContent='Créer une mise à jour';
   $('#save-draft').textContent='Enregistrer comme brouillon';
   $('#cancel-draft-edit').hidden=true;
@@ -179,11 +591,14 @@ $('#faq-cancel').addEventListener('click',()=>{const f=$('#faq-form');f.reset();
 $('#save-draft').addEventListener('click',async()=>{
   const f=$('#update-form');
   try{
+    const images=await prepareImages([...f.elements.images.files]);
     await post('save',{
       draft_id:f.elements.draft_id.value,
       category:f.elements.category.value.trim(),
       title:f.elements.title.value.trim(),
-      body:f.elements.body.value.trim()
+      body:f.elements.body.value.trim(),
+      metrics:JSON.stringify(collectScienceData()),
+      images
     });
     clearDraftEdit();
     updateMessage('Brouillon enregistré.');
@@ -197,11 +612,14 @@ $('#update-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget;
   try{
+    const images=await prepareImages([...f.elements.images.files]);
     await post('publish',{
       draft_id:f.elements.draft_id.value,
       category:f.elements.category.value.trim(),
       title:f.elements.title.value.trim(),
-      body:f.elements.body.value.trim()
+      body:f.elements.body.value.trim(),
+      metrics:JSON.stringify(collectScienceData()),
+      images
     });
     clearDraftEdit();
     updateMessage('Mise à jour publiée.');
@@ -213,6 +631,52 @@ $('#update-form').addEventListener('submit',async e=>{
 });
 
 $('#cancel-draft-edit').addEventListener('click',clearDraftEdit);
+
+$('#add-metric').addEventListener('click',()=>{
+  if(document.querySelectorAll('.metric-input-row').length>=12){
+    updateMessage('Tu peux ajouter au maximum 12 données scientifiques.',true);
+    return;
+  }
+  addMetricRow();
+});
+
+$('#add-evolution-point').addEventListener('click',()=>{
+  if(document.querySelectorAll('.evolution-point-row').length>=12){
+    updateMessage('Tu peux ajouter au maximum 12 points d’évolution.',true);
+    return;
+  }
+  addEvolutionPoint();
+});
+
+$('#add-chart').addEventListener('click',()=>{
+  if(document.querySelectorAll('.chart-editor-card').length>=6){
+    updateMessage('Tu peux créer au maximum 6 graphiques par actualité.',true);
+    return;
+  }
+  addChartEditor();
+});
+
+$('#updates').addEventListener('click',event=>{
+  const button=event.target.closest('.update-image-open');
+  if(!button)return;
+  const image=button.querySelector('img');
+  $('#discovery-lightbox-image').src=image.src;
+  $('#discovery-lightbox-image').alt=image.alt;
+  $('#discovery-lightbox-caption').textContent=image.alt;
+  $('#discovery-image-lightbox').showModal();
+});
+
+const discoveryLightbox=$('#discovery-image-lightbox');
+discoveryLightbox.addEventListener('click',event=>{
+  if(event.target===discoveryLightbox||event.target.closest('.discovery-lightbox-close')){
+    discoveryLightbox.close();
+  }
+});
+discoveryLightbox.addEventListener('close',()=>{
+  $('#discovery-lightbox-image').removeAttribute('src');
+  $('#discovery-lightbox-image').alt='';
+  $('#discovery-lightbox-caption').textContent='';
+});
 
 $('#reset-updates').addEventListener('click',async()=>{
   const confirmed=confirm('Réinitialiser les mises à jour ? Toutes les mises à jour publiées et tous les brouillons seront supprimés définitivement.');

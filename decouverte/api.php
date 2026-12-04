@@ -55,6 +55,128 @@ function forbidden_terms(string $text, array $terms): array
     return $found;
 }
 
+function detail_data(PDO $db, int $updateId): array
+{
+    $query = $db->prepare('SELECT images_json, metrics_json FROM discovery_update_details WHERE update_id=?');
+    $query->execute([$updateId]);
+    $details = $query->fetch();
+
+    return [
+        'images' => $details ? (json_decode($details['images_json'], true) ?: []) : [],
+        'metrics' => $details ? (json_decode($details['metrics_json'], true) ?: []) : [],
+    ];
+}
+
+function submitted_science(): array
+{
+    $raw = json_decode((string) ($_POST['metrics'] ?? '{}'), true);
+    if (!is_array($raw)) out(['error' => 'Les données scientifiques sont invalides.'], 400);
+
+    if (!array_key_exists('metrics', $raw) && !array_key_exists('evolution', $raw) && !array_key_exists('charts', $raw)) {
+        $raw = ['metrics' => $raw];
+    }
+    $rawMetrics = $raw['metrics'] ?? [];
+    if (!is_array($rawMetrics)) out(['error' => 'Les mesures scientifiques sont invalides.'], 400);
+    $metrics = [];
+    foreach (array_slice($rawMetrics, 0, 12) as $metric) {
+        if (!is_array($metric)) continue;
+        $category = trim((string) ($metric['category'] ?? ''));
+        $value = trim((string) ($metric['value'] ?? ''));
+        $unit = trim((string) ($metric['unit'] ?? ''));
+        if ($category === '' && $value === '' && $unit === '') continue;
+        if ($category === '' || $value === '' || mb_strlen($category) > 40 || mb_strlen($value) > 80 || mb_strlen($unit) > 20) {
+            out(['error' => 'Chaque donnée doit avoir une catégorie et une valeur valides.'], 400);
+        }
+        $metrics[] = ['category' => $category, 'value' => $value, 'unit' => $unit];
+    }
+
+    $normalizePoints = static function ($points, int $maximum, bool $nonNegative = false): array {
+        if (!is_array($points)) out(['error' => 'Les points du graphique sont invalides.'], 400);
+        $normalized = [];
+        foreach (array_slice($points, 0, $maximum) as $point) {
+            if (!is_array($point)) continue;
+            $label = trim((string) ($point['label'] ?? ''));
+            $value = filter_var($point['value'] ?? null, FILTER_VALIDATE_FLOAT);
+            if ($label === '' || $value === false || !is_finite((float) $value) || ($nonNegative && $value < 0) || mb_strlen($label) > 40) {
+                out(['error' => 'Chaque point doit avoir un nom et une valeur numérique valide.'], 400);
+            }
+            $normalized[] = ['label' => $label, 'value' => (float) $value];
+        }
+        return $normalized;
+    };
+
+    $evolution = null;
+    if (is_array($raw['evolution'] ?? null)) {
+        $points = $normalizePoints($raw['evolution']['points'] ?? [], 12);
+        if (count($points) >= 2) {
+            $name = trim((string) ($raw['evolution']['name'] ?? 'Évolution'));
+            $evolution = ['name' => mb_substr($name ?: 'Évolution', 0, 60), 'points' => $points];
+        }
+    }
+
+    $charts = [];
+    $allowedTypes = ['bar', 'pie', 'doughnut', 'line'];
+    foreach (array_slice(is_array($raw['charts'] ?? null) ? $raw['charts'] : [], 0, 6) as $chart) {
+        if (!is_array($chart)) continue;
+        $type = (string) ($chart['type'] ?? 'bar');
+        if (!in_array($type, $allowedTypes, true)) out(['error' => 'Type de graphique non pris en charge.'], 400);
+        $points = $normalizePoints($chart['points'] ?? [], 12, true);
+        if (!$points) continue;
+        $charts[] = [
+            'title' => mb_substr(trim((string) ($chart['title'] ?? 'Graphique scientifique')), 0, 80),
+            'type' => $type,
+            'points' => $points,
+        ];
+    }
+
+    return ['metrics' => $metrics, 'evolution' => $evolution, 'charts' => $charts];
+}
+
+function save_update_details(PDO $db, int $updateId, array $metrics): void
+{
+    $details = detail_data($db, $updateId);
+    $images = $details['images'];
+    $files = $_FILES['images'] ?? null;
+
+    if (is_array($files) && isset($files['name']) && is_array($files['name'])) {
+        $fileCount = count($files['name']);
+        for ($index = 0; $index < $fileCount; $index++) {
+            $error = (int) ($files['error'][$index] ?? UPLOAD_ERR_NO_FILE);
+            if ($error === UPLOAD_ERR_NO_FILE) continue;
+            if ($error !== UPLOAD_ERR_OK) out(['error' => 'Le transfert d’une image a échoué.'], 400);
+            if (count($images) >= 5) out(['error' => 'Une actualité peut contenir au maximum 5 images.'], 400);
+
+            $temporaryPath = (string) ($files['tmp_name'][$index] ?? '');
+            if ($temporaryPath === '' || !is_uploaded_file($temporaryPath) || (int) ($files['size'][$index] ?? 0) > 1024 * 1024) {
+                out(['error' => 'Chaque image doit être valide et ne pas dépasser 1 Mo.'], 400);
+            }
+
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($temporaryPath);
+            $dimensions = @getimagesize($temporaryPath);
+            $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+            if (!is_string($mime) || !isset($extensions[$mime]) || !is_array($dimensions) || ($dimensions['mime'] ?? '') !== $mime || (int) $dimensions[0] * (int) $dimensions[1] > 60000000) {
+                out(['error' => 'Format d’image invalide. Utilisez JPG, PNG ou WebP.'], 400);
+            }
+
+            $directory = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'discovery';
+            if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+                out(['error' => 'Impossible de préparer le dossier des images.'], 500);
+            }
+
+            $filename = bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+            if (!move_uploaded_file($temporaryPath, $directory . DIRECTORY_SEPARATOR . $filename)) {
+                out(['error' => 'Impossible d’enregistrer une image.'], 500);
+            }
+            $images[] = 'uploads/discovery/' . $filename;
+        }
+    }
+
+    if (count($images) > 5) out(['error' => 'Une actualité peut contenir au maximum 5 images.'], 400);
+
+    $save = $db->prepare('INSERT INTO discovery_update_details(update_id,images_json,metrics_json) VALUES(?,?,?) ON DUPLICATE KEY UPDATE images_json=VALUES(images_json),metrics_json=VALUES(metrics_json)');
+    $save->execute([$updateId, json_encode($images, JSON_UNESCAPED_SLASHES), json_encode($metrics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+}
+
 function check_access(PDO $db, array $terms): string
 {
     $code = trim((string) ($_POST['code'] ?? ''));
@@ -70,9 +192,16 @@ function check_access(PDO $db, array $terms): string
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $q = $db->query("SELECT id,title,body,category,published_at FROM discovery_updates WHERE status='published' ORDER BY published_at DESC,id DESC LIMIT 50");
+    $q = $db->query("SELECT u.id,u.title,u.body,u.category,u.published_at,d.images_json,d.metrics_json FROM discovery_updates u LEFT JOIN discovery_update_details d ON d.update_id=u.id WHERE u.status='published' ORDER BY u.published_at DESC,u.id DESC LIMIT 50");
     $faq = $db->query('SELECT id,question,answer,sort_order FROM discovery_faq ORDER BY sort_order,id')->fetchAll();
-    out(['updates' => $q->fetchAll(), 'faq' => $faq]);
+    $updates = $q->fetchAll();
+    foreach ($updates as &$update) {
+        $update['images'] = json_decode((string) ($update['images_json'] ?? '[]'), true) ?: [];
+        $update['metrics'] = json_decode((string) ($update['metrics_json'] ?? '[]'), true) ?: [];
+        unset($update['images_json'], $update['metrics_json']);
+    }
+    unset($update);
+    out(['updates' => $updates, 'faq' => $faq]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -95,9 +224,14 @@ if ($action === 'verifier') {
 }
 
 if ($action === 'drafts') {
-    out([
-        'drafts' => $db->query("SELECT id,title,body,category,created_at FROM discovery_updates WHERE status='draft' ORDER BY id DESC")->fetchAll(),
-    ]);
+    $drafts = $db->query("SELECT u.id,u.title,u.body,u.category,u.created_at,d.images_json,d.metrics_json FROM discovery_updates u LEFT JOIN discovery_update_details d ON d.update_id=u.id WHERE u.status='draft' ORDER BY u.id DESC")->fetchAll();
+    foreach ($drafts as &$draft) {
+        $draft['images'] = json_decode((string) ($draft['images_json'] ?? '[]'), true) ?: [];
+        $draft['metrics'] = json_decode((string) ($draft['metrics_json'] ?? '[]'), true) ?: [];
+        unset($draft['images_json'], $draft['metrics_json']);
+    }
+    unset($draft);
+    out(['drafts' => $drafts]);
 }
 
 if ($action === 'updates_reset') {
@@ -150,6 +284,7 @@ if ($action === 'faq_delete') {
 
 if ($action === 'save' || $action === 'publish') {
     $draftId = filter_var($_POST['draft_id'] ?? null, FILTER_VALIDATE_INT);
+    $metrics = submitted_science();
     $title = trim((string) ($_POST['title'] ?? ''));
     $body = trim((string) ($_POST['body'] ?? ''));
     $cat = trim((string) ($_POST['category'] ?? 'Observation'));
@@ -178,12 +313,14 @@ if ($action === 'save' || $action === 'publish') {
         }
 
         $stmt->execute([$title, $body, $cat, $draftId]);
+        save_update_details($db, (int) $draftId, $metrics);
         out(['ok' => true]);
     }
 
     $status = $action === 'publish' ? 'published' : 'draft';
     $stmt = $db->prepare('INSERT INTO discovery_updates(title,body,category,status,created_at,published_at) VALUES(?,?,?,?,UTC_TIMESTAMP(),?)');
     $stmt->execute([$title, $body, $cat, $status, $status === 'published' ? gmdate('Y-m-d H:i:s') : null]);
+    save_update_details($db, (int) $db->lastInsertId(), $metrics);
     out(['ok' => true]);
 }
 

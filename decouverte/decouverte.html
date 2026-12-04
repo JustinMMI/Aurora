@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../degrade.css?v=dev">
   <link rel="stylesheet" href="decouverte.css?v=4">
   <link rel="stylesheet" href="disposition.css?v=2">
-  <link rel="stylesheet" href="da-aurora.css?v=4">
+  <link rel="stylesheet" href="da-aurora.css?v=6">
   <link rel="stylesheet" href="faq-admin.css?v=3">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -164,6 +164,13 @@
         <p class="feed-loading mono">Connexion au journal…</p>
       </div>
     </section>
+    <dialog class="discovery-image-lightbox" id="discovery-image-lightbox" aria-label="Visionneuse d’image">
+      <button class="discovery-lightbox-close" type="button" aria-label="Fermer">✕</button>
+      <figure>
+        <img id="discovery-lightbox-image" alt="">
+        <figcaption id="discovery-lightbox-caption"></figcaption>
+      </figure>
+    </dialog>
     <section class="admin-entry">
       <dialog class="doc-dialog discovery-admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
         <div id="admin-panel" class="doc discovery-admin-document">
@@ -206,6 +213,50 @@
             </label>
             <label>Titre<input name="title" required maxlength="180"></label>
             <label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label>
+            <label>Visuels<input id="update-images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+              <span class="admin-field-help">JPG, PNG ou WebP · 5 images maximum · miniatures agrandissables dans le journal</span>
+            </label>
+            <section class="metric-editor" aria-labelledby="metric-editor-title">
+              <div class="metric-editor-heading">
+                <div>
+                  <h4 id="metric-editor-title">Données scientifiques</h4>
+                  <p class="admin-field-help">Ajoute les mesures utiles; chaque donnée sera présentée selon sa catégorie.</p>
+                </div>
+                <button type="button" id="add-metric" class="metric-add-button">Ajouter une donnée</button>
+              </div>
+              <div id="metric-rows" class="metric-rows"></div>
+              <datalist id="metric-category-suggestions">
+                <option value="Distance"></option>
+                <option value="Note"></option>
+                <option value="Durée"></option>
+                <option value="Température"></option>
+                <option value="Pression"></option>
+                <option value="Vitesse"></option>
+                <option value="Intensité lumineuse"></option>
+                <option value="Quantité"></option>
+              </datalist>
+            </section>
+            <section class="evolution-editor" aria-labelledby="evolution-title">
+              <div class="metric-editor-heading">
+                <div>
+                  <h4 id="evolution-title">Évolution dans le temps</h4>
+                  <p class="admin-field-help">Ajoute des points datés ou nommés; ils seront reliés sur une courbe.</p>
+                </div>
+                <button type="button" id="add-evolution-point" class="metric-add-button">Ajouter un point</button>
+              </div>
+              <label>Nom de l’évolution<input id="evolution-name" type="text" maxlength="60" placeholder="Ex. Distance parcourue"></label>
+              <div id="evolution-points" class="evolution-points"></div>
+            </section>
+            <section class="chart-editor" aria-labelledby="chart-editor-title">
+              <div class="metric-editor-heading">
+                <div>
+                  <h4 id="chart-editor-title">Graphiques</h4>
+                  <p class="admin-field-help">Crée des graphiques en secteurs, en barres, en courbe ou en anneau.</p>
+                </div>
+                <button type="button" id="add-chart" class="metric-add-button">Créer un graphique</button>
+              </div>
+              <div id="chart-editors" class="chart-editors"></div>
+            </section>
             <p class="admin-message" id="admin-message" role="status"></p>
             <div class="form-actions">
               <button type="button" id="save-draft">Enregistrer comme brouillon</button>
@@ -229,7 +280,7 @@
     <p>Dossier de découverte · Secteur 7</p>
   </footer>
   <script src="../js/header-loader.js?v=7"></script>
-  <script src="decouverte.js?v=3"></script>
+  <script src="decouverte.js?v=5"></script>
   <script type="module" src="cristal.js?v=10"></script>
   <script src="batement.js?v=4"></script>
 </body>
