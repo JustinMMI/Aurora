@@ -403,6 +403,8 @@ FodyWeavers.xsd
 # Local or server-side database credentials
 /config.php
 *.sql
+!/aurora_portable.sql
 !/carte-de-suivi/migration.sql
 !/decouverte/migration.sql
+!/decouverte/seed-lore.sql
 !/missions/alert-banner.sql
