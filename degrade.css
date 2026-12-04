@@ -30,7 +30,7 @@
 @keyframes clignote { 50% { opacity: .2; } }
 
 .tempete-relancer {
-  position: fixed; left: 1rem; bottom: 1rem; z-index: 70;
+  position: fixed; left: 1rem; bottom: 3rem; z-index: 70; /* au-dessus du bouton « Accès cellule » */
   color: var(--muted); background: rgba(0, 11, 65, .9); border: 1px solid var(--line);
 }
 .tempete-relancer:hover { color: #ffb547; border-color: #ffb547; }
