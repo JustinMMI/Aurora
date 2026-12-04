@@ -63,7 +63,7 @@ function lire_rapport(PDO $db, int $id): ?array {
     $stmt->execute([$id]);
     $r = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$r) return null;
-    $hist = $db->prepare('SELECT date_evenement, statut, note FROM mission_history WHERE mission_id = ? ORDER BY id');
+    $hist = $db->prepare("SELECT date_evenement, statut, note FROM mission_history WHERE mission_id = ? AND note NOT IN ('Information rendue publique', 'Information repassée en confidentiel') ORDER BY id");
     $hist->execute([$id]);
     // Une alerte confidentielle n'expose que la version censurée.
     // Une fois rendue publique, on renvoie le texte original.
@@ -194,7 +194,7 @@ try {
         repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }
 
-    // Passer une alerte de « confidentiel » à « public » (ou l'inverse). Enregistré en base + noté dans l'historique.
+    // Passer une alerte de « confidentiel » à « public » (ou l'inverse). Enregistré en base, sans note dans l'historique.
     if ($action === 'niveau') {
         $public = choix('niveau', ['public', 'confidentiel'], 'confidentiel') === 'public';
         $db->beginTransaction();
@@ -203,10 +203,7 @@ try {
         $mission = $stmt->fetch();
         if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Alerte introuvable.'], 404); }
         $db->prepare('UPDATE missions SET est_public = ? WHERE id = ?')->execute([$public ? 1 : 0, $mission['id']]);
-        $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([
-            $mission['id'], gmdate('Y-m-d H:i:s'), $mission['statut'],
-            $public ? 'Information rendue publique' : 'Information repassée en confidentiel',
-        ]);
+        $db->prepare("DELETE FROM mission_history WHERE mission_id = ? AND note IN ('Information rendue publique', 'Information repassée en confidentiel')")->execute([$mission['id']]);
         $db->commit();
         repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }

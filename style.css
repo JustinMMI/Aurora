@@ -373,6 +373,12 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .veille-majs li span { display: block; font-size: .65rem; color: var(--muted); }
 .veille-majs .a-venir { color: var(--muted); font-style: italic; border-left-style: dashed; }
 
+/* boutons public / confidentiel (visibles avec le code d'accès) */
+.veille-admin { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.veille-admin .btn:disabled { opacity: .4; cursor: default; transform: none; }
+.veille-admin .form-msg { flex-basis: 100%; font-size: .75rem; color: #ff6b7a; }
+.veille-admin .form-msg:empty { display: none; }
+
 @keyframes veille-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
 @keyframes veille-halo { 50% { box-shadow: 0 0 32px rgba(255, 107, 122, .25); } }
 @keyframes veille-onde { 0%, 100% { height: 15%; } 50% { height: 45%; } }

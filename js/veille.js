@@ -107,9 +107,43 @@
             ${enCours ? `<li class="a-venir"><span class="mono">À VENIR</span>Prochaine mise à jour en attente de confirmation…</li>` : ""}
           </ol>
           <a class="btn btn-sm btn-ghost" href="${esc(RAPPORTS)}">Voir les rapports</a>
+          ${boutons(alerte, confidentiel)}
         </div>
       </div>`;
   }
+
+  // ---------- Boutons public / confidentiel (seulement si le code a été saisi sur la page Rapports) ----------
+  const codeAcces = () => { try { return sessionStorage.getItem("cca-code") || ""; } catch { return ""; } };
+  function boutons(alerte, confidentiel) {
+    if (!codeAcces()) return "";
+    return `
+      <div class="veille-admin">
+        <button class="btn btn-sm ${confidentiel ? "" : "btn-ghost"}" type="button" data-veille-niveau="public" data-ref="${esc(alerte.reference)}" ${confidentiel ? "" : "disabled"}>Passer en public</button>
+        <button class="btn btn-sm ${confidentiel ? "btn-ghost" : ""}" type="button" data-veille-niveau="confidentiel" data-ref="${esc(alerte.reference)}" ${confidentiel ? "disabled" : ""}>Passer en confidentiel</button>
+        <p class="form-msg mono"></p>
+      </div>`;
+  }
+  section?.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-veille-niveau]");
+    if (!b) return;
+    const msg = section.querySelector(".veille-admin .form-msg");
+    const donnees = new FormData();
+    donnees.append("action", "niveau");
+    donnees.append("reference", b.dataset.ref);
+    donnees.append("niveau", b.dataset.veilleNiveau);
+    donnees.append("code", codeAcces());
+    section.querySelectorAll("[data-veille-niveau]").forEach((x) => (x.disabled = true));
+    try {
+      const rep = await fetch(API, { method: "POST", body: donnees });
+      const json = await rep.json().catch(() => ({}));
+      if (rep.status === 403) { try { sessionStorage.removeItem("cca-code"); } catch {} }
+      if (!rep.ok) throw new Error(json.erreur || "Erreur serveur.");
+      await actualiser();
+    } catch (err) {
+      if (msg) { msg.textContent = "> " + err.message; msg.className = "form-msg mono err"; }
+      section.querySelectorAll("[data-veille-niveau]").forEach((x) => (x.disabled = false));
+    }
+  });
 
   let dejaRendu = false;
   async function actualiser() {
