@@ -588,6 +588,8 @@
           };
         }, key = function(q2, r) {
           return `${q2},${r}`;
+        }, displayCoordinates = function(q2, r) {
+          return { x: q2 + Math.floor(r / 2) + 1, y: r + 1 };
         }, svgNode = function(name, attributes = {}) {
           const element = document.createElementNS(namespace, name);
           for (const [attribute, value] of Object.entries(attributes)) {
@@ -596,6 +598,7 @@
           return element;
         }, makePolygon = function(hex) {
           const points = hex.corners.map((point) => `${point.x + offsetX},${point.y + offsetY}`).join(" ");
+          const coordinates = displayCoordinates(hex.q, hex.r);
           return svgNode("polygon", {
             points,
             class: "hex-tile",
@@ -603,7 +606,7 @@
             role: "button",
             "data-q": hex.q,
             "data-r": hex.r,
-            "aria-label": `Tuile ${hex.q}/${hex.r}`
+            "aria-label": `Tuile X : ${coordinates.x}, Y : ${coordinates.y}`
           });
         }, adjacent = function(first, second) {
           return Math.max(
@@ -653,7 +656,8 @@
             time.dateTime = entry.created_at || "";
             time.textContent = formatDateTime(entry.created_at);
             coordinates.className = "feed-coord";
-            coordinates.textContent = `Position ${entry.q}/${entry.r}`;
+            const gridCoordinates = displayCoordinates(entry.q, entry.r);
+            coordinates.textContent = `Position X : ${gridCoordinates.x}, Y : ${gridCoordinates.y}`;
             title.className = "eva-feed-title";
             title.textContent = entry.title || "Mise \xE0 jour de position";
             issuer.className = "eva-feed-issuer";
@@ -692,7 +696,7 @@
             terminee: "EVA TERMIN\xC9E"
           };
           const label = labels[state.status] || labels.preparation;
-          status.querySelector("span").textContent = localMode ? `MODE LOCAL \xB7 ${label}` : label;
+          status.querySelector("span").textContent = label;
           status.className = `eva-status ${state.status}${localMode ? " local" : ""}`;
           const hasRoute = state.route.length > 0;
           routeEditor.hidden = hasRoute;
@@ -703,9 +707,15 @@
           savePositionOnlyButton.disabled = !canChangePosition || !selectedPosition || samePosition;
           showPositionFormButton.disabled = !canChangePosition || !selectedPosition || samePosition;
           if (selectedPosition) {
-            document.querySelector("#selected-position").textContent = `Nouvelle position s\xE9lectionn\xE9e : ${selectedPosition.q}/${selectedPosition.r}`;
+            const coordinates = displayCoordinates(selectedPosition.q, selectedPosition.r);
+            document.querySelector("#selected-position").textContent = `Nouvelle position s\xE9lectionn\xE9e : X ${coordinates.x}, Y ${coordinates.y}`;
           } else {
-            document.querySelector("#selected-position").textContent = state.position ? `Position actuelle : ${state.position.q}/${state.position.r}` : "Aucune nouvelle position s\xE9lectionn\xE9e.";
+            if (state.position) {
+              const coordinates = displayCoordinates(state.position.q, state.position.r);
+              document.querySelector("#selected-position").textContent = `Position actuelle : X ${coordinates.x}, Y ${coordinates.y}`;
+            } else {
+              document.querySelector("#selected-position").textContent = "Aucune nouvelle position s\xE9lectionn\xE9e.";
+            }
           }
           renderFeed();
           renderMap();
@@ -726,8 +736,8 @@
           } catch {
             throw new Error("Le trac\xE9 est illisible.");
           }
-          if (!Array.isArray(route) || route.length === 0 || route.length > 96) {
-            throw new Error("Le parcours doit contenir entre 1 et 96 tuiles.");
+          if (!Array.isArray(route) || route.length === 0 || route.length > 144) {
+            throw new Error("Le parcours doit contenir entre 1 et 144 tuiles.");
           }
           for (let index = 0; index < route.length; index += 1) {
             const tile = route[index];
@@ -784,9 +794,10 @@
           }
           throw new Error("Action locale inconnue.");
         }, updateCoordinates = function(q2, r) {
-          const label = `COORD. ${q2}/${r}`;
+          const coordinates = displayCoordinates(q2, r);
+          const label = `COORD. X : ${coordinates.x} \xB7 Y : ${coordinates.y}`;
           mapCoords.textContent = label;
-          editorCoords.textContent = `Tuile ${q2}/${r}`;
+          editorCoords.textContent = `Tuile X : ${coordinates.x} \xB7 Y : ${coordinates.y}`;
         }, chooseTile = function(q2, r) {
           updateCoordinates(q2, r);
           if (!unlocked) return;
@@ -796,8 +807,8 @@
             if (existingIndex >= 0) {
               draftRoute = draftRoute.slice(0, existingIndex);
             } else if (draftRoute.length === 0 || adjacent(draftRoute[draftRoute.length - 1], tile)) {
-              if (draftRoute.length >= 96) {
-                routeMessage.textContent = "Le parcours ne peut pas d\xE9passer 96 tuiles.";
+              if (draftRoute.length >= 144) {
+                routeMessage.textContent = "Le parcours ne peut pas d\xE9passer 144 tuiles.";
                 routeMessage.classList.add("err");
                 return;
               }
@@ -838,13 +849,13 @@
           accessInput.focus();
         };
         const namespace = "http://www.w3.org/2000/svg";
-        const hexType = nt({ dimensions: 34 });
-        const hexes = Array.from(new q(hexType, St({ width: 12, height: 8 })));
+        const hexType = nt({ dimensions: 43 });
+        const hexes = Array.from(new q(hexType, St({ width: 12, height: 12 })));
         const tiles = /* @__PURE__ */ new Map();
         const mainTiles = /* @__PURE__ */ new Map();
         const adminTiles = /* @__PURE__ */ new Map();
         const mapWidth = 960;
-        const mapHeight = 506;
+        const mapHeight = 800;
         const corners = hexes.flatMap((hex) => hex.corners);
         const minX = Math.min(...corners.map((point) => point.x));
         const maxX = Math.max(...corners.map((point) => point.x));

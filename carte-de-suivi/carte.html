@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi EVA — Aurora</title>
   <link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css?v=veille9">
-  <link rel="stylesheet" href="carte.css?v=5">
+  <link rel="stylesheet" href="carte.css?v=7">
   <link rel="stylesheet" href="../missions/rapports.css?v=1">
 </head>
 <body>
@@ -17,13 +17,12 @@
       <div class="eva-status" id="eva-status"><i></i><span>Chargement</span></div>
     </header>
     <section class="eva-map-panel" aria-label="Carte interactive du secteur 7">
-      <div class="eva-map-top mono"><span>SECTEUR 7 / CARTE TACTIQUE</span><span id="map-coords">COORD. —</span></div>
-      <svg id="eva-map" viewBox="0 0 960 506" role="img" aria-label="Carte du monde interactive pour le suivi EVA">
-        <image class="map-background" href="carte-monde-temporaire.png" x="0" y="0" width="960" height="506" preserveAspectRatio="none"/>
-        <g class="map-tint" aria-hidden="true"><rect width="960" height="506"/></g>
+      <div class="eva-map-top mono"><span>SECTEUR 7 / CARTE TACTIQUE</span><span id="map-coords">COORD. X / Y —</span></div>
+      <svg id="eva-map" viewBox="0 0 960 800" role="img" aria-label="Carte du monde interactive pour le suivi EVA">
+        <image class="map-background" href="../assets/images/carte.png" x="0" y="0" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
+        <g class="map-tint" aria-hidden="true"><rect width="960" height="800"/></g>
         <g id="route-layer"></g><g id="hex-layer"></g><g id="marker-layer"></g>
       </svg>
-      <p class="map-help mono" id="map-help">Survolez une tuile pour lire ses coordonnées.</p>
       <aside class="eva-admin" id="eva-admin" aria-label="Contrôles de l’activité extravéhiculaire">
         <button id="unlock-btn" class="lien-verrou mono" type="button" aria-expanded="false" aria-controls="admin-dialog">Accès cellule</button>
       </aside>
@@ -38,9 +37,9 @@
       </header>
       <div class="eva-editor-map">
         <p id="editor-instructions" class="code-texte">Cliquez sur une tuile pour préparer le parcours.</p>
-        <svg id="admin-map" viewBox="0 0 960 506" role="img" aria-label="Carte du monde avec grille de configuration de l’EVA">
-          <image class="admin-map-background" href="carte-monde-temporaire.png" x="0" y="0" width="960" height="506" preserveAspectRatio="none"/>
-          <rect class="admin-grid-background" width="960" height="506"/>
+        <svg id="admin-map" viewBox="0 0 960 800" role="img" aria-label="Carte du monde avec grille de configuration de l’EVA">
+          <image class="admin-map-background" href="../assets/images/carte.png" x="0" y="0" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
+          <rect class="admin-grid-background" width="960" height="800"/>
           <g id="admin-route-layer"></g><g id="admin-hex-layer"></g><g id="admin-marker-layer"></g>
         </svg>
         <p id="editor-coords" class="mono">Aucune tuile sélectionnée.</p>
@@ -107,7 +106,7 @@
   </dialog>
   <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Mission fictive — Odyssey IV</p></footer>
   <script src="../js/header-loader.js?v=3"></script>
-  <script src="carte.bundle.js?v=3"></script>
+  <script src="carte.bundle.js?v=6"></script>
   <script src="../js/veille.js?v=10" data-api="../missions/rapports.php" data-rapports="../missions/missions.html"></script>
 </body>
 </html>

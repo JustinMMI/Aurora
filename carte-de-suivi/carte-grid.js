@@ -5,13 +5,13 @@ const adminMap = document.querySelector('#admin-map');
 
 if (mainMap && adminMap) {
   const namespace = 'http://www.w3.org/2000/svg';
-  const hexType = defineHex({ dimensions: 34 });
-  const hexes = Array.from(new Grid(hexType, rectangle({ width: 12, height: 8 })));
+  const hexType = defineHex({ dimensions: 43 });
+  const hexes = Array.from(new Grid(hexType, rectangle({ width: 12, height: 12 })));
   const tiles = new Map();
   const mainTiles = new Map();
   const adminTiles = new Map();
   const mapWidth = 960;
-  const mapHeight = 506;
+  const mapHeight = 800;
   const corners = hexes.flatMap((hex) => hex.corners);
   const minX = Math.min(...corners.map((point) => point.x));
   const maxX = Math.max(...corners.map((point) => point.x));
@@ -76,6 +76,10 @@ if (mainMap && adminMap) {
     return `${q},${r}`;
   }
 
+  function displayCoordinates(q, r) {
+    return { x: q + Math.floor(r / 2) + 1, y: r + 1 };
+  }
+
   function svgNode(name, attributes = {}) {
     const element = document.createElementNS(namespace, name);
     for (const [attribute, value] of Object.entries(attributes)) {
@@ -88,6 +92,7 @@ if (mainMap && adminMap) {
     const points = hex.corners
       .map((point) => `${point.x + offsetX},${point.y + offsetY}`)
       .join(' ');
+    const coordinates = displayCoordinates(hex.q, hex.r);
     return svgNode('polygon', {
       points,
       class: 'hex-tile',
@@ -95,7 +100,7 @@ if (mainMap && adminMap) {
       role: 'button',
       'data-q': hex.q,
       'data-r': hex.r,
-      'aria-label': `Tuile ${hex.q}/${hex.r}`,
+      'aria-label': `Tuile X : ${coordinates.x}, Y : ${coordinates.y}`,
     });
   }
 
@@ -170,7 +175,8 @@ if (mainMap && adminMap) {
       time.dateTime = entry.created_at || '';
       time.textContent = formatDateTime(entry.created_at);
       coordinates.className = 'feed-coord';
-      coordinates.textContent = `Position ${entry.q}/${entry.r}`;
+      const gridCoordinates = displayCoordinates(entry.q, entry.r);
+      coordinates.textContent = `Position X : ${gridCoordinates.x}, Y : ${gridCoordinates.y}`;
       title.className = 'eva-feed-title';
       title.textContent = entry.title || 'Mise à jour de position';
       issuer.className = 'eva-feed-issuer';
@@ -215,7 +221,7 @@ if (mainMap && adminMap) {
       terminee: 'EVA TERMINÉE',
     };
     const label = labels[state.status] || labels.preparation;
-    status.querySelector('span').textContent = localMode ? `MODE LOCAL · ${label}` : label;
+    status.querySelector('span').textContent = label;
     status.className = `eva-status ${state.status}${localMode ? ' local' : ''}`;
 
     const hasRoute = state.route.length > 0;
@@ -229,12 +235,17 @@ if (mainMap && adminMap) {
     savePositionOnlyButton.disabled = !canChangePosition || !selectedPosition || samePosition;
     showPositionFormButton.disabled = !canChangePosition || !selectedPosition || samePosition;
     if (selectedPosition) {
+      const coordinates = displayCoordinates(selectedPosition.q, selectedPosition.r);
       document.querySelector('#selected-position').textContent =
-        `Nouvelle position sélectionnée : ${selectedPosition.q}/${selectedPosition.r}`;
+        `Nouvelle position sélectionnée : X ${coordinates.x}, Y ${coordinates.y}`;
     } else {
-      document.querySelector('#selected-position').textContent = state.position
-        ? `Position actuelle : ${state.position.q}/${state.position.r}`
-        : 'Aucune nouvelle position sélectionnée.';
+      if (state.position) {
+        const coordinates = displayCoordinates(state.position.q, state.position.r);
+        document.querySelector('#selected-position').textContent =
+          `Position actuelle : X ${coordinates.x}, Y ${coordinates.y}`;
+      } else {
+        document.querySelector('#selected-position').textContent = 'Aucune nouvelle position sélectionnée.';
+      }
     }
     renderFeed();
     renderMap();
@@ -284,8 +295,8 @@ if (mainMap && adminMap) {
     } catch {
       throw new Error('Le tracé est illisible.');
     }
-    if (!Array.isArray(route) || route.length === 0 || route.length > 96) {
-      throw new Error('Le parcours doit contenir entre 1 et 96 tuiles.');
+    if (!Array.isArray(route) || route.length === 0 || route.length > 144) {
+      throw new Error('Le parcours doit contenir entre 1 et 144 tuiles.');
     }
     for (let index = 0; index < route.length; index += 1) {
       const tile = route[index];
@@ -358,9 +369,10 @@ if (mainMap && adminMap) {
   }
 
   function updateCoordinates(q, r) {
-    const label = `COORD. ${q}/${r}`;
+    const coordinates = displayCoordinates(q, r);
+    const label = `COORD. X : ${coordinates.x} · Y : ${coordinates.y}`;
     mapCoords.textContent = label;
-    editorCoords.textContent = `Tuile ${q}/${r}`;
+    editorCoords.textContent = `Tuile X : ${coordinates.x} · Y : ${coordinates.y}`;
   }
 
   function chooseTile(q, r) {
@@ -373,8 +385,8 @@ if (mainMap && adminMap) {
       if (existingIndex >= 0) {
         draftRoute = draftRoute.slice(0, existingIndex);
       } else if (draftRoute.length === 0 || adjacent(draftRoute[draftRoute.length - 1], tile)) {
-        if (draftRoute.length >= 96) {
-          routeMessage.textContent = 'Le parcours ne peut pas dépasser 96 tuiles.';
+        if (draftRoute.length >= 144) {
+          routeMessage.textContent = 'Le parcours ne peut pas dépasser 144 tuiles.';
           routeMessage.classList.add('err');
           return;
         }

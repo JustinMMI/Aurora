@@ -34,13 +34,13 @@ try { $hash=$db->query("SELECT setting_value FROM app_settings WHERE setting_key
 catch(Throwable $e) { json_out(['erreur'=>'Code d’accès indisponible.'],503); }
 if (!is_local_code($submittedCode)&&(!is_string($hash)||!password_verify($submittedCode,$hash))) { usleep(700000); json_out(['erreur'=>'Code d’accès incorrect.'],403); }
 if ($action==='verifier') json_out(['ok'=>true]);
-function coord(string $name): int { $v=filter_var($_POST[$name]??null,FILTER_VALIDATE_INT); if ($v===false||$v < -100||$v>100) json_out(['erreur'=>'Coordonnées invalides.'],400); return $v; }
+function coord(string $name): int { $v=filter_var($_POST[$name]??null,FILTER_VALIDATE_INT); if ($v===false||$v < -100||$v>100) json_out(['erreur'=>'Coordonnées X/Y invalides.'],400); return $v; }
 try {
     if ($action==='route') {
         $route=json_decode((string)($_POST['route']??''),true);
-        if (!is_array($route)||count($route)===0||count($route)>96) json_out(['erreur'=>'Tracé invalide (1 à 96 tuiles).'],400);
+        if (!is_array($route)||count($route)===0||count($route)>144) json_out(['erreur'=>'Tracé invalide (1 à 144 tuiles).'],400);
         $normalized=[];
-        foreach($route as $i=>$t){ if(!is_array($t)||!isset($t['q'],$t['r'])||!is_numeric($t['q'])||!is_numeric($t['r'])) json_out(['erreur'=>'Coordonnée invalide.'],400); $q=(int)$t['q'];$r=(int)$t['r']; if(abs($q)>100||abs($r)>100) json_out(['erreur'=>'Coordonnée hors secteur.'],400); if($i>0){$p=$normalized[$i-1];if(max(abs($q-$p['q']),abs($r-$p['r']),abs(($q+$r)-($p['q']+$p['r'])))!==1)json_out(['erreur'=>'Deux étapes du tracé ne sont pas voisines.'],400);} $normalized[]=['q'=>$q,'r'=>$r]; }
+        foreach($route as $i=>$t){ if(!is_array($t)||!isset($t['q'],$t['r'])||!is_numeric($t['q'])||!is_numeric($t['r'])) json_out(['erreur'=>'Coordonnée X/Y invalide.'],400); $q=(int)$t['q'];$r=(int)$t['r']; if(abs($q)>100||abs($r)>100) json_out(['erreur'=>'Coordonnée X/Y hors secteur.'],400); if($i>0){$p=$normalized[$i-1];if(max(abs($q-$p['q']),abs($r-$p['r']),abs(($q+$r)-($p['q']+$p['r'])))!==1)json_out(['erreur'=>'Deux étapes du tracé ne sont pas voisines.'],400);} $normalized[]=['q'=>$q,'r'=>$r]; }
         $db->beginTransaction();
         $status=$db->query('SELECT status FROM eva_state WHERE id=1 FOR UPDATE')->fetchColumn();
         $routeExists=(int)$db->query('SELECT COUNT(*) FROM eva_route')->fetchColumn()>0;
