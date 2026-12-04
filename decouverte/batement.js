@@ -109,7 +109,7 @@ if (canvas && context) {
       detail: { amplitude: heartbeatAmplitude, phase: beatPhase },
     }));
 
-    displayOffset = (displayOffset + elapsed * sampleCount * 0.04) % sampleCount;
+    displayOffset = (displayOffset + elapsed * sampleCount * 0.16) % sampleCount;
     context.fillStyle = "rgba(2, 9, 30, 0.22)";
     context.fillRect(0, 0, canvasWidth, canvasHeight);
     context.strokeStyle = "#86fff6";
