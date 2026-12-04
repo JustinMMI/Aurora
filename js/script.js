@@ -9,7 +9,7 @@ const CREW = [
 ];
 
 
-const MISSION_DAYS = 548;
+const MISSION_DAYS = 549;
 const SPEED_KMS = 61200;
 const DISTANCE_START_LIGHT_YEARS = 1400;
 const KM_PER_LIGHT_YEAR = 9.461e12;

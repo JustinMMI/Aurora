@@ -120,6 +120,13 @@
 .doc .g-moyenne { color: #c46a00; }
 .doc .g-haute { color: #c0262d; }
 .doc .statut { background: rgba(0, 11, 65, .06); }
+.niveau-badge {
+  display: inline-flex; align-items: center; margin-left: .35rem; padding: .2rem .65rem;
+  border: 1px solid currentColor; border-radius: 999px;
+  font: 600 .65rem "JetBrains Mono", monospace; letter-spacing: .06em;
+}
+.niveau-confidentiel { color: #a45b00; background: rgba(255, 184, 107, .16); }
+.niveau-public { color: #0f7a5a; background: rgba(15, 122, 90, .1); }
 
 .doc-meta { display: grid; grid-template-columns: repeat(3, 1fr); margin: 1.5rem 0; border: 1px solid #d5cdb3; font-size: .78rem; }
 .doc-meta div { padding: .6rem .8rem; border-right: 1px solid #d5cdb3; border-bottom: 1px solid #d5cdb3; }
@@ -168,6 +175,26 @@
   padding: .6rem .8rem; border: 1px solid #d5cdb3; border-radius: 6px; background: #fff; resize: vertical;
 }
 .champ input:focus, .champ select:focus, .champ textarea:focus { outline: 2px solid #000b41; outline-offset: -1px; }
+.nature-control { position: relative; }
+.nature-control input { width: 100%; padding-right: 2.8rem; }
+.nature-toggle {
+  position: absolute; top: 50%; right: .45rem; transform: translateY(-50%);
+  width: 2rem; height: 2rem; border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+}
+.nature-toggle::before {
+  content: ""; display: inline-block; border: 5px solid transparent; border-top-color: #4b4f7a;
+  transform: translateY(2px);
+}
+.nature-toggle:hover, .nature-toggle:focus-visible { background: rgba(0, 11, 65, .08); outline: 2px solid #000b41; }
+.nature-suggestions {
+  position: absolute; z-index: 20; top: calc(100% + .25rem); left: 0; right: 0;
+  max-height: 14rem; overflow-y: auto; list-style: none; border: 1px solid #d5cdb3;
+  border-radius: 6px; background: #fff; color: #000b41; box-shadow: 0 8px 20px rgba(0, 11, 65, .2);
+}
+.nature-suggestions li { padding: .55rem .8rem; font: 400 1rem "Actor", sans-serif; cursor: pointer; }
+.nature-suggestions li:hover, .nature-suggestions li[aria-selected="true"] { background: #e8f4f3; }
+.champ-aide { color: #6b6f8f; font: 400 .72rem/1.5 "Actor", sans-serif; text-transform: none; letter-spacing: 0; }
+.champ-aide.large { grid-column: 1 / -1; }
 .code-texte { margin: 1rem 0; color: #4b4f7a; font-size: 1rem; }
 
 /* choix du type + gravité en boutons */

@@ -42,17 +42,9 @@ function code_local(string $code): bool {
 }
 
 
-function censurer(string $texte, array $mots): string {
+function censurer(string $texte): string {
     $masquer = static fn(string $m): string => str_repeat('█', mb_strlen($m));
-    $texte = preg_replace_callback('/\[\[(.+?)\]\]/su', static fn($m) => $masquer($m[1]), $texte);
-    foreach ($mots as $mot) {
-        $texte = preg_replace('/' . preg_quote($mot, '/') . '/iu', $masquer($mot), $texte);
-    }
-    return $texte;
-}
-
-function decensurer(string $texte): string {
-    return preg_replace('/█+/u', '█', $texte);
+    return preg_replace_callback('/\[\[(.+?)\]\]/su', static fn($m) => $masquer($m[1]), $texte);
 }
 
 
@@ -119,6 +111,18 @@ try {
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
+        if (($_GET['action'] ?? '') === 'bandeau') {
+            $bandeau = $db->query('SELECT est_actif, mission_id FROM mission_alert_banner WHERE singleton_id = 1')->fetch();
+            if (!$bandeau || !(bool)$bandeau['est_actif'] || $bandeau['mission_id'] === null) {
+                repondre(['alerte' => null]);
+            }
+            $alerte = lire_rapport($db, (int)$bandeau['mission_id']);
+            if (!$alerte || !$alerte['alerte'] || $alerte['statut'] === 'Résolu' || $alerte['niveau'] !== 'public') {
+                repondre(['alerte' => null]);
+            }
+            repondre(['alerte' => ['reference' => $alerte['reference'], 'titre' => $alerte['titre']]]);
+        }
+
         $ids = $db->query('SELECT id FROM missions ORDER BY date_rapport DESC, id DESC')->fetchAll(PDO::FETCH_COLUMN);
         $rapports = [];
         foreach ($ids as $id) $rapports[] = lire_rapport($db, (int)$id);
@@ -167,15 +171,16 @@ try {
         $resolution = $statut === 'Résolu' ? texte('resolution', 3000, true) : null;
         $dateResolution = $statut === 'Résolu' ? $now : null;
         
-        // Censure appliquée AVANT l'enregistrement : la version publique ne contient que les █
-        $mots = $alerte ? array_values(array_filter(array_map('trim', explode(',', texte('censure', 500))), 'strlen')) : [];
+        // La version confidentielle de l'alerte n'expose que le titre vague et les passages masqués.
         $titreBrut = texte('titre', 140, true);
         $descriptionBrute = texte('description', 6000, true);
-        $titre = censurer($titreBrut, $mots);
-        $description = censurer($descriptionBrute, $mots);
-        // On garde l'original à part (seulement s'il a été censuré) pour pouvoir le déclassifier avec le code
-        $titreOriginal = $titre !== $titreBrut ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $titreBrut) : null;
-        $descriptionOriginale = $description !== $descriptionBrute ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $descriptionBrute) : null;
+        $titreCensure = $alerte ? texte('titre_censure', 140, true) : $titreBrut;
+        $titre = $alerte ? $titreCensure : $titreBrut;
+        $description = $alerte ? censurer($descriptionBrute) : $descriptionBrute;
+        $titreOriginal = $alerte ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $titreBrut) : null;
+        $descriptionOriginale = $alerte && $description !== $descriptionBrute
+            ? preg_replace('/\[\[(.+?)\]\]/su', '$1', $descriptionBrute)
+            : null;
 
         $stmt = $db->prepare('INSERT INTO missions (reference, type, date_rapport, titre, nature, gravite, statut, description, resolution, date_resolution, emetteur, alerte, titre_original, description_original) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([
@@ -193,7 +198,7 @@ try {
     if ($action === 'maj') {
         $ref = (string)($_POST['reference'] ?? '');
         $db->beginTransaction();
-        $stmt = $db->prepare('SELECT id, type, statut FROM missions WHERE reference = ? FOR UPDATE');
+        $stmt = $db->prepare('SELECT id, type, statut, alerte, est_public FROM missions WHERE reference = ? FOR UPDATE');
         $stmt->execute([$ref]);
         $mission = $stmt->fetch();
         if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Rapport introuvable.'], 404); }
@@ -207,6 +212,15 @@ try {
         }
         $update = $db->prepare("UPDATE missions SET statut = ?, resolution = CASE WHEN ? IS NULL THEN resolution ELSE ? END, date_resolution = COALESCE(date_resolution, ?) WHERE id = ?");
         $update->execute([$statut, $resolution, $resolution, $dateResolution, $mission['id']]);
+        if ($mission['alerte']) {
+            if ($statut === 'Résolu') {
+                $db->prepare('UPDATE mission_alert_banner SET est_actif = 0, mission_id = NULL WHERE singleton_id = 1 AND mission_id = ?')
+                    ->execute([$mission['id']]);
+            } elseif ($mission['est_public']) {
+                $db->prepare('UPDATE mission_alert_banner SET est_actif = 1, mission_id = ? WHERE singleton_id = 1')
+                    ->execute([$mission['id']]);
+            }
+        }
         $note = $note ?: ($statut === 'Résolu' ? 'Incident résolu' : 'Mise à jour');
         $db->prepare('INSERT INTO mission_history (mission_id, date_evenement, statut, note) VALUES (?, ?, ?, ?)')->execute([$mission['id'], gmdate('Y-m-d H:i:s'), $statut, $note]);
         $db->commit();
@@ -221,16 +235,31 @@ try {
         $stmt->execute([(string)($_POST['reference'] ?? '')]);
         $mission = $stmt->fetch();
         if (!$mission) { $db->rollBack(); repondre(['erreur' => 'Alerte introuvable.'], 404); }
+        $bandeau = $db->query('SELECT mission_id FROM mission_alert_banner WHERE singleton_id = 1 FOR UPDATE')->fetch();
+        if (!$bandeau) throw new RuntimeException('Alert banner configuration is missing.');
         $db->prepare('UPDATE missions SET est_public = ? WHERE id = ?')->execute([$public ? 1 : 0, $mission['id']]);
+        if ($public && $mission['statut'] !== 'Résolu') {
+            $db->prepare('UPDATE mission_alert_banner SET est_actif = 1, mission_id = ? WHERE singleton_id = 1')
+                ->execute([$mission['id']]);
+        } elseif ((int)($bandeau['mission_id'] ?? 0) === (int)$mission['id']) {
+            $db->prepare('UPDATE mission_alert_banner SET est_actif = 0, mission_id = NULL WHERE singleton_id = 1')
+                ->execute();
+        }
         $db->prepare("DELETE FROM mission_history WHERE mission_id = ? AND note IN ('Information rendue publique', 'Information repassée en confidentiel')")->execute([$mission['id']]);
         $db->commit();
         repondre(['ok' => true, 'rapport' => lire_rapport($db, (int)$mission['id'])]);
     }
 
     if ($action === 'supprimer') {
-        $stmt = $db->prepare('DELETE FROM missions WHERE reference = ?');
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT id FROM missions WHERE reference = ? FOR UPDATE');
         $stmt->execute([(string)($_POST['reference'] ?? '')]);
-        if (!$stmt->rowCount()) repondre(['erreur' => 'Rapport introuvable.'], 404);
+        $missionId = $stmt->fetchColumn();
+        if ($missionId === false) { $db->rollBack(); repondre(['erreur' => 'Rapport introuvable.'], 404); }
+        $db->prepare('UPDATE mission_alert_banner SET est_actif = 0, mission_id = NULL WHERE singleton_id = 1 AND mission_id = ?')
+            ->execute([$missionId]);
+        $db->prepare('DELETE FROM missions WHERE id = ?')->execute([$missionId]);
+        $db->commit();
         repondre(['ok' => true]);
     }
     repondre(['erreur' => 'Action inconnue.'], 400);

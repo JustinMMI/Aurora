@@ -58,7 +58,17 @@ async function charger() {
       const saved = localStorage.getItem(localStorageKey);
       const parsed = saved ? JSON.parse(saved) : [];
       if (!Array.isArray(parsed)) throw new Error("Les rapports locaux sont illisibles.");
-      rapports = parsed;
+      rapports = parsed.map((rapport) => {
+        if (!rapport.alerte) return rapport;
+        const confidentiel = rapport.niveau !== "public";
+        return {
+          ...rapport,
+          titre: confidentiel ? rapport.titre_confidentiel || rapport.titre : rapport.titre_original || rapport.titre,
+          description: confidentiel
+            ? rapport.description_confidentielle || rapport.description
+            : rapport.description_original || rapport.description,
+        };
+      });
       erreurLocale = "";
     } catch (error) {
       rapports = [];
@@ -147,7 +157,6 @@ function ouvrirRapport(ref) {
       ${incident ? `<div><dt>Gravité</dt><dd><span class="gravite g-${esc(r.gravite)}">${esc(r.gravite)}</span></dd></div>` : `<div><dt>Type</dt><dd>Communication</dd></div>`}
       <div><dt>Statut</dt><dd><span class="statut ${classeStatut(r.statut)}">${esc(r.statut)}</span></dd></div>
       <div><dt>Émetteur</dt><dd>${esc(r.emetteur)}</dd></div>
-      ${r.alerte ? `<div><dt>Diffusion</dt><dd>${r.niveau === "public" ? "Public" : "Confidentiel"}</dd></div>` : ""}
     </dl>
 
     <section class="doc-section">
@@ -181,7 +190,7 @@ function ouvrirRapport(ref) {
       ${r.alerte ? `
       <div class="form-niveau">
         <h3 class="mono">Diffusion de l'alerte</h3>
-        <p class="doc-petit">Actuellement : <b>${r.niveau === "public" ? "PUBLIC" : "CONFIDENTIEL"}</b>${r.niveau === "public" ? "" : " · le public ne voit que la version censurée"}</p>
+        <p class="doc-petit">Actuellement : <span class="niveau-badge niveau-${r.niveau === "public" ? "public" : "confidentiel"}">${r.niveau === "public" ? "PUBLIC" : "CONFIDENTIEL"}</span>${r.niveau === "public" ? "" : " · le public ne voit que la version censurée"}</p>
         <button class="btn btn-sm btn-niveau" type="button" data-ref="${esc(r.reference)}" data-niveau="${r.niveau === "public" ? "confidentiel" : "public"}">
           ${r.niveau === "public" ? "Repasser en confidentiel" : "Rendre public"}
         </button>
@@ -239,14 +248,9 @@ function sauvegarderRapportsLocaux() {
   }
 }
 
-function censurerLocalement(texte, mots) {
+function censurerLocalement(texte) {
   const masquer = (valeur) => "█".repeat(Array.from(valeur).length);
-  let resultat = texte.replace(/\[\[(.+?)\]\]/gs, (passage, contenu) => masquer(contenu));
-  for (const mot of mots) {
-    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    resultat = resultat.replace(new RegExp(echappe, "giu"), (passage) => masquer(passage));
-  }
-  return resultat;
+  return texte.replace(/\[\[(.+?)\]\]/gs, (passage, contenu) => masquer(contenu));
 }
 
 function traiterLocalement(donnees) {
@@ -280,11 +284,14 @@ function traiterLocalement(donnees) {
     const resolution = statut === "Résolu" ? String(donnees.get("resolution") || "").trim() : "";
     if (statut === "Résolu" && !resolution) throw new Error("Renseignez la résolution de l’incident.");
 
-    const mots = alerte
-      ? String(donnees.get("censure") || "").split(",").map((mot) => mot.trim()).filter(Boolean)
-      : [];
-    const titre = censurerLocalement(titreBrut, mots);
-    const description = censurerLocalement(descriptionBrute, mots);
+    const titreCensure = alerte ? String(donnees.get("titre_censure") || "").trim() : titreBrut;
+    if (alerte && !titreCensure) throw new Error("Renseignez le titre affiché pendant la censure.");
+    const titre = titreCensure;
+    const description = alerte ? censurerLocalement(descriptionBrute) : descriptionBrute;
+    const titreOriginal = alerte ? titreBrut.replace(/\[\[(.+?)\]\]/gs, "$1") : null;
+    const descriptionOriginale = alerte && description !== descriptionBrute
+      ? descriptionBrute.replace(/\[\[(.+?)\]\]/gs, "$1")
+      : null;
     const rapport = {
       reference: `${prefixe}-${String(prochainNumero).padStart(4, "0")}`,
       type,
@@ -298,9 +305,12 @@ function traiterLocalement(donnees) {
       date_resolution: statut === "Résolu" ? maintenant : null,
       emetteur: String(donnees.get("emetteur") || "").trim() || "Cellule Les Crackathons",
       alerte,
-      censure: titre !== titreBrut || description !== descriptionBrute,
-      titre_original: titre !== titreBrut ? titreBrut.replace(/\[\[(.+?)\]\]/gs, "$1") : null,
-      description_original: description !== descriptionBrute ? descriptionBrute.replace(/\[\[(.+?)\]\]/gs, "$1") : null,
+      niveau: alerte ? "confidentiel" : "public",
+      censure: alerte,
+      titre_confidentiel: alerte ? titre : null,
+      description_confidentielle: alerte ? description : null,
+      titre_original: titreOriginal,
+      description_original: descriptionOriginale,
       historique: [{ date: maintenant, statut, note: "Ouverture du rapport" }],
     };
     rapports.push(rapport);
@@ -312,6 +322,15 @@ function traiterLocalement(donnees) {
   const index = rapports.findIndex((rapport) => rapport.reference === reference);
   if (index < 0) throw new Error("Rapport introuvable.");
   const rapport = rapports[index];
+
+  if (action === "niveau") {
+    if (!rapport.alerte) throw new Error("Seules les alertes peuvent changer de niveau de diffusion.");
+    const niveau = String(donnees.get("niveau") || "");
+    if (!["public", "confidentiel"].includes(niveau)) throw new Error("Niveau de diffusion invalide.");
+    rapport.niveau = niveau;
+    sauvegarderRapportsLocaux();
+    return { ok: true, rapport };
+  }
 
   if (action === "maj") {
     if (rapport.type !== "incident") throw new Error("Seuls les incidents peuvent être mis à jour.");
@@ -413,6 +432,59 @@ $("#btn-verrou").addEventListener("click", () => { code.oublier(); majVerrou(); 
 
 // ---------- Formulaire nouveau rapport ----------
 const form = $("#form-rapport");
+const natureSuggestions = $("#natures");
+const natureToggle = $(".nature-toggle");
+const natureField = $(".nature-field");
+let naturesDisponibles = [];
+let natureActiveIndex = -1;
+
+function normaliserNature(texte) {
+  return texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
+}
+
+function fermerSuggestionsNature() {
+  natureSuggestions.hidden = true;
+  natureActiveIndex = -1;
+  form.nature.setAttribute("aria-expanded", "false");
+  form.nature.removeAttribute("aria-activedescendant");
+  natureToggle.setAttribute("aria-expanded", "false");
+}
+
+function afficherSuggestionsNature(toutes = false) {
+  const recherche = toutes ? "" : normaliserNature(form.nature.value.trim());
+  const correspondances = naturesDisponibles.filter((nature) =>
+    normaliserNature(nature).includes(recherche)
+  );
+  natureSuggestions.innerHTML = correspondances.map((nature, index) =>
+    `<li id="nature-option-${index}" role="option" aria-selected="false" data-nature="${esc(nature)}">${esc(nature)}</li>`
+  ).join("");
+  natureSuggestions.hidden = correspondances.length === 0;
+  form.nature.setAttribute("aria-expanded", String(!natureSuggestions.hidden));
+  natureToggle.setAttribute("aria-expanded", String(!natureSuggestions.hidden));
+  natureActiveIndex = -1;
+  form.nature.removeAttribute("aria-activedescendant");
+}
+
+function choisirSuggestionNature(option) {
+  form.nature.value = option.dataset.nature;
+  fermerSuggestionsNature();
+  form.nature.focus();
+}
+
+function activerSuggestionNature(index) {
+  const options = Array.from(natureSuggestions.querySelectorAll('[role="option"]'));
+  if (!options.length) return;
+  if (natureActiveIndex < 0) natureActiveIndex = index < 0 ? options.length - 1 : 0;
+  else natureActiveIndex = (index + options.length) % options.length;
+  options.forEach((option, i) => {
+    const active = i === natureActiveIndex;
+    option.setAttribute("aria-selected", String(active));
+    if (active) {
+      form.nature.setAttribute("aria-activedescendant", option.id);
+      option.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
 
 function majFormulaire() {
   const type = form.type.value;
@@ -422,13 +494,59 @@ function majFormulaire() {
   form.nature.required = incident;
   if (!incident && !form.nature.value) form.nature.value = "Communication";
 
-  form.querySelectorAll(".seulement-alerte").forEach((el) => (el.hidden = type !== "alerte"));
+  const alerte = type === "alerte";
+  form.querySelectorAll(".seulement-alerte").forEach((el) => (el.hidden = !alerte));
+  form.titre_censure.required = alerte;
   
-  $("#natures").innerHTML = NATURES[incident ? "incident" : "communication"].map((n) => `<option value="${esc(n)}">`).join("");
+  naturesDisponibles = NATURES[incident ? "incident" : "communication"];
+  fermerSuggestionsNature();
   const resolu = incident && form.statut.value === "Résolu";
   form.querySelector(".champ-resolution").hidden = !resolu;
   form.resolution.required = resolu;
 }
+
+form.nature.addEventListener("focus", () => afficherSuggestionsNature());
+form.nature.addEventListener("click", () => afficherSuggestionsNature());
+form.nature.addEventListener("input", () => afficherSuggestionsNature());
+form.nature.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (natureSuggestions.hidden) afficherSuggestionsNature();
+    activerSuggestionNature(natureActiveIndex + (e.key === "ArrowDown" ? 1 : -1));
+  } else if (e.key === "Enter" && !natureSuggestions.hidden && natureActiveIndex >= 0) {
+    e.preventDefault();
+    choisirSuggestionNature(natureSuggestions.querySelectorAll('[role="option"]')[natureActiveIndex]);
+  } else if (e.key === "Escape" && !natureSuggestions.hidden) {
+    e.preventDefault();
+    fermerSuggestionsNature();
+  }
+});
+form.nature.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (!natureField.contains(document.activeElement)) fermerSuggestionsNature();
+  }, 100);
+});
+natureToggle.addEventListener("click", () => {
+  if (!natureSuggestions.hidden) {
+    fermerSuggestionsNature();
+    return;
+  }
+  form.nature.focus();
+  afficherSuggestionsNature(true);
+});
+natureToggle.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (!natureField.contains(document.activeElement)) fermerSuggestionsNature();
+  }, 100);
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!natureField.contains(e.target)) fermerSuggestionsNature();
+});
+natureSuggestions.addEventListener("mousedown", (e) => e.preventDefault());
+natureSuggestions.addEventListener("click", (e) => {
+  const option = e.target.closest('[role="option"]');
+  if (option) choisirSuggestionNature(option);
+});
 
 function ouvrirFormulaire() {
   form.reset();
@@ -504,7 +622,7 @@ $("#doc").addEventListener("click", async (e) => {
   try {
     await envoyer(donnees);
     await charger();
-    dispatchEvent(new Event("veille:actualiser")); // met le ruban à jour tout de suite
+    dispatchEvent(new Event("veille:actualiser"));
     ouvrirRapport(b.dataset.ref);
   } catch (err) {
     message(msg, err.message, true);

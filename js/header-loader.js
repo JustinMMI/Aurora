@@ -31,7 +31,7 @@ function configureHeader(header, page) {
 
   const home = `${route.base}index.html`;
   const links = {
-    home: `${home}#top`,
+    home,
     mission: `${home}#mission`,
     crew: `${home}#equipage`,
     transmissions: `${home}#transmissions`,

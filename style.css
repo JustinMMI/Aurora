@@ -54,7 +54,10 @@ a { color: inherit; text-decoration: none; }
 .logo { display: flex; align-items: center; gap: .7rem; font: 400 1.35rem "Bebas Neue", sans-serif; letter-spacing: .03em; color: var(--primary); }
 .logo small { display: block; font: 400 .88rem "Actor", sans-serif; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .logo span { color: var(--text); line-height: 1.1; }
-.logo-img { height: 40px; width: auto; display: block; flex-shrink: 0; margin-left: -30px ; }
+.logo-img {
+  height: 40px; width: auto; display: block; flex-shrink: 0; margin-left: -30px;
+  filter: drop-shadow(0 0 2px var(--primary)) drop-shadow(0 0 6px rgba(134, 255, 246, .45));
+}
 .menu { display: flex; gap: 1.8rem; align-items: center; font-size: 1.28rem; }
 .menu a:not(.btn) { color: var(--muted); transition: color .2s; }
 .menu a:not(.btn):hover { color: var(--text); }
@@ -399,7 +402,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   background: rgba(0, 11, 65, .9); border-bottom: 1px solid var(--line);
   transition: background .3s;
 }
-.veille-bandeau:empty { visibility: hidden; }
 .veille-bandeau[hidden] { display: none; }
 .veille-bandeau > * { flex-shrink: 0; white-space: nowrap; }
 .veille-bandeau:hover { background: rgba(16, 24, 82, .95); }
@@ -413,7 +415,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .vb-label { font-size: 1rem; color: var(--muted); }
 .vb-statut { font-size: 1.2rem; font-weight: 600; color: var(--veille); }
 .veille-bandeau > .vb-titre { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 36ch; }
-.veille-bandeau .veille-badge { margin-left: 0; font-size: .72rem; padding: .2rem .7rem; }
 .vb-voir { color: var(--veille); font-size: 1.1rem; transition: transform .2s; }
 .veille-bandeau:hover .vb-voir { transform: translateX(4px); }
 

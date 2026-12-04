@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Actor&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
-  <link rel="stylesheet" href="../style.css?v=veille5">
-  <link rel="stylesheet" href="rapports.css?v=2">
+  <link rel="stylesheet" href="../style.css?v=veille7">
+  <link rel="stylesheet" href="rapports.css?v=4">
   <!-- Mode dégradé (tempête solaire) -->
   <link rel="stylesheet" href="../degrade.css?v=dev">
   <script src="../js/degrade.js"></script>
@@ -125,10 +125,15 @@
         <label class="champ seulement-incident">Date et heure *
           <input name="date" type="datetime-local" required>
         </label>
-        <label class="champ seulement-incident">Nature *
-          <input name="nature" required maxlength="60" list="natures" placeholder="Choisir ou écrire">
-          <datalist id="natures"></datalist>
-        </label>
+        <div class="champ seulement-incident nature-field">
+          <label for="nature">Nature *</label>
+          <div class="nature-control">
+            <input id="nature" name="nature" required maxlength="60" placeholder="Choisir ou écrire"
+              role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="natures" aria-expanded="false">
+            <button class="nature-toggle" type="button" aria-label="Afficher les natures suggérées" aria-controls="natures" aria-expanded="false"></button>
+            <ul id="natures" class="nature-suggestions" role="listbox" hidden></ul>
+          </div>
+        </div>
 
         <fieldset class="champ large seulement-incident">
           <legend>Gravité *</legend>
@@ -150,13 +155,14 @@
         </label>
 
         <label class="champ large">Description *
-          <textarea name="description" rows="6" required maxlength="6000" placeholder="Astuce : CC le saviez vous, vous pouvez aussi entourer un passage de [[ ]] dans le texte pour le masquer :}."></textarea>
+          <textarea name="description" rows="6" required maxlength="6000" placeholder="Décrivez les faits ou le contenu du rapport."></textarea>
         </label>
 
-        <label class="champ large seulement-alerte" hidden>Mots à censurer
-          <input name="censure" maxlength="500" placeholder="Astuce : CC le saviez vous, vous pouvez aussi entourer un passage de [[ ]] dans le texte pour le masquer :}.">
-          <small class="mono"></small>
+        <label class="champ large seulement-alerte" hidden>Titre lors de la censure *
+          <input name="titre_censure" maxlength="140" placeholder="Ex. Incident technique en cours d’analyse">
+          <small class="champ-aide">Ce titre vague est affiché tant que l’alerte reste confidentielle. Le titre principal sera affiché quand elle sera publique.</small>
         </label>
+        <p class="champ-aide large seulement-alerte" hidden>Pour masquer un passage dans la description, encadrez-le avec [[...]], par exemple : [[information sensible]].</p>
 
         <label class="champ large champ-resolution" hidden>Résolution *
           <textarea name="resolution" rows="3" maxlength="3000" placeholder="Comment l'incident a-t-il été résolu ?"></textarea>
@@ -177,8 +183,8 @@
     <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
   </footer>
 
-  <script src="../js/header-loader.js?v=2"></script>
-  <script src="missions.js?v=4"></script>
-  <script src="../js/veille.js?v=6" data-api="rapports.php" data-rapports="missions.html"></script>
+  <script src="../js/header-loader.js?v=3"></script>
+  <script src="missions.js?v=8"></script>
+  <script src="../js/veille.js?v=10" data-api="rapports.php" data-rapports="missions.html"></script>
 </body>
 </html>

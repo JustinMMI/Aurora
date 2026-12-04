@@ -4,11 +4,11 @@
 // Réglages sur la balise <script> :
 //   data-api      : chemin vers rapports.php depuis la page
 //   data-rapports : chemin vers missions.html depuis la page (le bandeau ouvre la fiche de l'alerte)
-// Le texte vient de l'API : tant qu'une alerte est « confidentielle », seule la version censurée est envoyée.
-// Une alerte rendue « publique » (fiche du rapport, avec le code) retire le bandeau.
+// L'activation et l'alerte sélectionnée viennent de la base; le titre est censuré en mode confidentiel.
 (() => {
   const script = document.currentScript;
   const API = script?.dataset.api || "missions/rapports.php";
+  const API_BANDEAU = API + (API.includes("?") ? "&" : "?") + "action=bandeau";
   const RAPPORTS = script?.dataset.rapports || "missions/missions.html";
   const ACTUALISATION = 60 * 1000; // on revérifie toutes les minutes
 
@@ -16,55 +16,52 @@
 
   const bandeau = document.createElement("a");
   bandeau.className = "veille-bandeau";
+  bandeau.hidden = true;
   bandeau.href = RAPPORTS;
   bandeau.setAttribute("aria-live", "polite");
   const ancre = document.querySelector("[data-site-header]");
   if (ancre) ancre.before(bandeau); else document.body.prepend(bandeau);
 
-  function etat(alerte) {
-    if (!alerte) return { etat: "calme", niveau: "public", statut: "AUCUN SIGNAL ANORMAL · VEILLE ACTIVE" };
-    const enCours = alerte.statut !== "Résolu";
+  function etat() {
     return {
-      etat: enCours ? "alerte" : "stable",
-      niveau: alerte.niveau === "public" ? "public" : "confidentiel",
-      statut: enCours ? "SIGNAL ANORMAL DÉTECTÉ · ANALYSE EN COURS" : "SIGNAL STABILISÉ · SITUATION MAÎTRISÉE",
+      etat: "alerte",
+      statut: "SIGNAL ANORMAL DÉTECTÉ · ANALYSE EN COURS",
     };
   }
 
   function rendreBandeau(alerte) {
-    const e = etat(alerte);
-    // Une alerte rendue publique n'a plus sa place dans le bandeau : on le retire
-    bandeau.hidden = !!alerte && e.niveau === "public";
+    if (!alerte) {
+      bandeau.hidden = true;
+      return;
+    }
+    const e = etat();
     // Un clic ouvre directement la fiche de l'alerte
-    bandeau.href = alerte ? RAPPORTS + "#" + encodeURIComponent(alerte.reference) : RAPPORTS;
+    bandeau.href = RAPPORTS + "#" + encodeURIComponent(alerte.reference);
     bandeau.dataset.etat = e.etat;
-    bandeau.dataset.niveau = e.niveau;
+    bandeau.hidden = false;
     bandeau.innerHTML = `
       <span class="veille-pulse" aria-hidden="true"></span>
       <span class="mono vb-label">DERNIÈRE ALERTE</span>
       <span class="mono vb-statut">${e.statut}</span>
-      ${alerte ? `<span class="vb-titre">${esc(alerte.titre)}</span>
-      <span class="veille-badge mono">${e.niveau === "public" ? "PUBLIC" : "CONFIDENTIEL"}</span>` : ""}
+      <span class="vb-titre">${esc(alerte.titre)}</span>
       <span class="mono vb-voir" aria-hidden="true">→</span>`;
   }
 
   let dejaRendu = false;
   async function actualiser() {
     try {
-      const rep = await fetch(API, { cache: "no-store" });
+      const rep = await fetch(API_BANDEAU, { cache: "no-store" });
       if (!rep.ok) throw new Error(rep.status);
-      const rapports = await rep.json();
-      const alertes = (Array.isArray(rapports) ? rapports : []).filter((r) => r.alerte);
-      alertes.sort((a, b) => new Date(b.date) - new Date(a.date));
-      rendreBandeau(alertes[0]);
+      const resultat = await rep.json();
+      rendreBandeau(resultat.alerte);
       dejaRendu = true;
     } catch {
-      if (!dejaRendu) rendreBandeau(null);
+      if (!dejaRendu) bandeau.hidden = true;
     }
   }
 
   actualiser();
   setInterval(actualiser, ACTUALISATION);
-  // La page des rapports prévient quand le niveau d'une alerte change
+  // La page des rapports demande une relecture du réglage en base après un changement.
   addEventListener("veille:actualiser", actualiser);
 })();
