@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Décodeur du signal — Centre de Contrôle Aurora</title>
+  <meta name="description" content="Suivez pas à pas le décodage de la séquence répétée détectée dans le signal du secteur 7, vallée d'Aurelia.">
+  <link href="https://fonts.googleapis.com/css2?family=Actor&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../style.css?v=veille11">
+  <link rel="stylesheet" href="../degrade.css?v=dev">
+  <link rel="stylesheet" href="decodeur.css?v=1">
+  <script src="../js/degrade.js"></script>
+</head>
+<body>
+
+  <div data-site-header data-page="decoder" data-endpoint="../header.php"></div>
+
+  <main class="deco">
+
+    <header class="deco-hero">
+      <p class="mono deco-kicker">// PROTOCOLE NOVA · ANALYSE DE SIGNAL · SECTEUR 7</p>
+      <h1>Décodeur du signal d'Aurelia</h1>
+      <p class="deco-intro">Depuis la vallée d'Aurelia, un signal se répète. D'abord toutes les <strong>47&nbsp;secondes</strong>, puis toutes les <strong>4,7&nbsp;secondes</strong>. Suivez avec nous, étape par étape, la méthode utilisée par le CCA pour tenter de le lire.</p>
+      <p class="deco-avertissement mono"><span>NOVA</span> Chaque étape distingue ce qui est <em>mesuré</em> de ce qui est <em>supposé</em>. Aucune interprétation n'est confirmée à ce jour.</p>
+    </header>
+
+    <ol class="deco-rail mono" aria-label="Progression du décodage">
+      <li class="is-current" data-rail="1"><span>01</span>Réception</li>
+      <li data-rail="2"><span>02</span>Synchronisation</li>
+      <li data-rail="3"><span>03</span>Transcription</li>
+      <li data-rail="4"><span>04</span>Mise en forme</li>
+      <li data-rail="5"><span>05</span>Lecture</li>
+    </ol>
+
+    <!-- ÉTAPE 1 -->
+    <section class="deco-etape is-open" id="etape-1" data-etape="1" aria-labelledby="titre-1">
+      <header class="deco-etape-tete">
+        <p class="mono">ÉTAPE 01 / RÉCEPTION</p>
+        <h2 id="titre-1">Le signal brut</h2>
+      </header>
+      <p>Voici le signal tel que l'Odyssey IV le reçoit : un bruit de fond, et des salves qui reviennent. Comparez le rythme du premier enregistrement à celui d'aujourd'hui.</p>
+
+      <div class="deco-ecran">
+        <div class="deco-ecran-top mono"><span>FLUX · VALLÉE D'AURELIA</span><span id="flux-etat"><i></i>EN DIRECT</span></div>
+        <canvas id="flux" aria-label="Oscilloscope du signal reçu depuis le secteur 7"></canvas>
+      </div>
+
+      <div class="deco-comparaison">
+        <div class="deco-rythme">
+          <p class="mono">JOUR 548 · PREMIÈRE ÉCOUTE</p>
+          <div class="deco-piste" aria-hidden="true"><i id="pulse-lent"></i></div>
+          <strong>47 <small>s</small></strong>
+          <span>entre deux répétitions</span>
+        </div>
+        <div class="deco-fleche mono" aria-hidden="true">÷ 10</div>
+        <div class="deco-rythme is-actuel">
+          <p class="mono">AUJOURD'HUI</p>
+          <div class="deco-piste" aria-hidden="true"><i id="pulse-rapide"></i></div>
+          <strong>4,7 <small>s</small></strong>
+          <span>entre deux répétitions</span>
+        </div>
+      </div>
+
+      <ul class="deco-faits">
+        <li><b class="tag tag-mesure">MESURÉ</b>La période a été divisée exactement par 10.</li>
+        <li><b class="tag tag-mesure">MESURÉ</b>Le motif de chaque répétition reste identique.</li>
+        <li><b class="tag tag-hypo">HYPOTHÈSE</b>Un rythme aussi stable est rare dans le bruit naturel, mais il existe des phénomènes naturels réguliers (pulsars, résonances géologiques).</li>
+      </ul>
+
+      <button class="btn deco-suivant" type="button" data-suivant="2">Lancer l'analyse</button>
+    </section>
+
+    <!-- ÉTAPE 2 -->
+    <section class="deco-etape" id="etape-2" data-etape="2" aria-labelledby="titre-2" hidden>
+      <header class="deco-etape-tete">
+        <p class="mono">ÉTAPE 02 / SYNCHRONISATION</p>
+        <h2 id="titre-2">Superposer les répétitions</h2>
+      </header>
+      <p>Pour faire ressortir un motif caché dans le bruit, on découpe le signal en tranches de même durée et on les empile. Si la durée choisie est la bonne, le bruit s'annule et le motif apparaît. <strong>À vous de trouver la bonne période.</strong></p>
+
+      <div class="deco-ecran">
+        <div class="deco-ecran-top mono"><span>PROFIL SUPERPOSÉ · 40 RÉPÉTITIONS</span><span id="nettete-label">NETTETÉ 0 %</span></div>
+        <canvas id="profil" aria-label="Profil moyen du signal pour la période choisie"></canvas>
+      </div>
+
+      <div class="deco-reglage">
+        <label for="periode" class="mono">PÉRIODE DE DÉCOUPAGE</label>
+        <input type="range" id="periode" min="2" max="8" step="0.01" value="6.3" aria-describedby="periode-valeur">
+        <output id="periode-valeur" class="mono" for="periode">6,30 s</output>
+      </div>
+      <div class="deco-jauge" aria-hidden="true"><i id="nettete"></i></div>
+      <p class="deco-retour mono" id="retour-2" role="status" aria-live="polite">Déplacez le curseur. Le profil se précise quand vous approchez de la bonne valeur.</p>
+
+      <button class="btn deco-suivant" type="button" data-suivant="3" id="valider-2" disabled>Verrouiller la période</button>
+    </section>
+
+    <!-- ÉTAPE 3 -->
+    <section class="deco-etape" id="etape-3" data-etape="3" aria-labelledby="titre-3" hidden>
+      <header class="deco-etape-tete">
+        <p class="mono">ÉTAPE 03 / TRANSCRIPTION</p>
+        <h2 id="titre-3">Deux types d'impulsions</h2>
+      </header>
+      <p>Une fois nettoyé, le motif ne contient que deux sortes d'impulsions : des <strong>brèves</strong> et des <strong>longues</strong>. On les note simplement 0 et 1, sans présumer de leur sens.</p>
+
+      <div class="deco-legende mono">
+        <span><i class="imp imp-breve"></i>brève → 0</span>
+        <span><i class="imp imp-longue"></i>longue → 1</span>
+      </div>
+
+      <div class="deco-ecran">
+        <div class="deco-ecran-top mono"><span>TRANSCRIPTION</span><span id="compteur">0 / 143 IMPULSIONS</span></div>
+        <canvas id="impulsions" aria-label="Impulsions du motif en cours de transcription"></canvas>
+        <p class="deco-bits mono" id="bits" aria-live="off"></p>
+      </div>
+
+      <div class="deco-actions">
+        <button class="btn btn-ghost" type="button" id="transcrire">Transcrire le motif</button>
+        <button class="btn btn-ghost" type="button" id="accelerer" hidden>Accélérer</button>
+      </div>
+
+      <ul class="deco-faits" id="faits-3" hidden>
+        <li><b class="tag tag-mesure">MESURÉ</b>Le motif compte <strong>143</strong> impulsions, toujours le même nombre.</li>
+        <li><b class="tag tag-mesure">MESURÉ</b>143 = 11 × 13 : le produit de deux nombres premiers.</li>
+        <li><b class="tag tag-hypo">HYPOTHÈSE</b>Un tel nombre peut se ranger en grille d'une seule façon. C'est la piste que nous testons, sans certitude.</li>
+      </ul>
+
+      <button class="btn deco-suivant" type="button" data-suivant="4" id="valider-3" hidden>Passer à la mise en forme</button>
+    </section>
+
+    <!-- ÉTAPE 4 -->
+    <section class="deco-etape" id="etape-4" data-etape="4" aria-labelledby="titre-4" hidden>
+      <header class="deco-etape-tete">
+        <p class="mono">ÉTAPE 04 / MISE EN FORME</p>
+        <h2 id="titre-4">Ranger les 143 impulsions en grille</h2>
+      </header>
+      <p>On aligne les 0 et les 1 ligne par ligne, en changeant la largeur de la grille. Avec une mauvaise largeur, on ne voit que du désordre. <strong>Essayez plusieurs largeurs.</strong></p>
+
+      <div class="deco-largeurs" role="group" aria-label="Largeur de la grille">
+        <button class="chip" type="button" data-largeur="7">7</button>
+        <button class="chip" type="button" data-largeur="9">9</button>
+        <button class="chip" type="button" data-largeur="11">11</button>
+        <button class="chip" type="button" data-largeur="12">12</button>
+        <button class="chip" type="button" data-largeur="13">13</button>
+        <button class="chip" type="button" data-largeur="17">17</button>
+      </div>
+
+      <div class="deco-ecran deco-ecran-grille">
+        <div class="deco-ecran-top mono"><span id="grille-titre">LARGEUR —</span><span id="grille-etat">EN ATTENTE</span></div>
+        <div class="deco-grille" id="grille" aria-label="Grille des impulsions"></div>
+      </div>
+      <p class="deco-retour mono" id="retour-4" role="status" aria-live="polite">Choisissez une largeur.</p>
+
+      <button class="btn deco-suivant" type="button" data-suivant="5" id="valider-4" hidden>Lire le résultat</button>
+    </section>
+
+    <!-- ÉTAPE 5 -->
+    <section class="deco-etape" id="etape-5" data-etape="5" aria-labelledby="titre-5" hidden>
+      <header class="deco-etape-tete">
+        <p class="mono">ÉTAPE 05 / LECTURE</p>
+        <h2 id="titre-5">Ce que montre le motif</h2>
+      </header>
+
+      <div class="deco-revelation">
+        <div class="deco-ecran deco-ecran-grille">
+          <div class="deco-ecran-top mono"><span>MOTIF DÉCODÉ · 13 × 11</span><span>SECTEUR 7</span></div>
+          <div class="deco-grille is-finale" id="grille-finale" aria-label="Motif décodé : six points disposés autour d'une forme centrale en losange"></div>
+        </div>
+
+        <div class="deco-lecture">
+          <p class="mono deco-kicker">DESCRIPTION FACTUELLE</p>
+          <p class="deco-constat">Six points, disposés en cercle autour d'une forme en losange.</p>
+
+          <p class="mono deco-kicker">CE QUE L'ON PEUT RAPPROCHER</p>
+          <ul class="deco-faits">
+            <li><b class="tag tag-mesure">FAIT</b>L'équipage de l'Odyssey IV compte <strong>six</strong> personnes.</li>
+            <li><b class="tag tag-mesure">FAIT</b>La structure observée dans le secteur 7 a une forme cristalline allongée.</li>
+            <li><b class="tag tag-mesure">FAIT</b>Le rythme est passé à 4,7 s pendant l'approche de Laurent et Wong.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="deco-hypotheses">
+        <p class="mono deco-kicker">HYPOTHÈSES À L'ÉTUDE · AUCUNE N'EST CONFIRMÉE</p>
+        <article class="hypo">
+          <header><b class="tag tag-hypo">H1</b><h3>Une coïncidence</h3><span class="mono hypo-niveau">PLAUSIBLE</span></header>
+          <p>Le cerveau humain cherche des formes partout. Un phénomène naturel régulier peut produire un motif qui « ressemble » à quelque chose.</p>
+        </article>
+        <article class="hypo">
+          <header><b class="tag tag-hypo">H2</b><h3>Une réaction physique</h3><span class="mono hypo-niveau">PLAUSIBLE</span></header>
+          <p>La structure pourrait réagir à la présence de l'équipage (chaleur, champ électrique des combinaisons) et accélérer son cycle, comme un capteur naturel.</p>
+        </article>
+        <article class="hypo">
+          <header><b class="tag tag-hypo">H3</b><h3>Une réponse</h3><span class="mono hypo-niveau is-spec">SPÉCULATIVE</span></header>
+          <p>Le motif pourrait être une représentation volontaire : six présences autour d'elle. Cette lecture est la plus fragile et ne sera retenue qu'après vérifications indépendantes.</p>
+        </article>
+      </div>
+
+      <blockquote class="deco-message">
+        <p class="mono deco-kicker">TRANSCRIPTION PROVISOIRE · LECTURE H3</p>
+        <p class="deco-message-texte" id="message-final" aria-live="polite"></p>
+        <footer class="mono">Formulation proposée par la cellule d'analyse. Elle traduit une hypothèse, pas un fait.</footer>
+      </blockquote>
+
+      <div class="deco-suite">
+        <p>Prochaines étapes du Protocole NOVA : vérification des capteurs de l'Odyssey IV, écoute continue du secteur 7 et relecture des données par des équipes indépendantes sur Terre.</p>
+        <div class="deco-actions">
+          <a class="btn" href="../decouverte/decouverte.html">Voir le dossier NOVA</a>
+          <button class="btn btn-ghost" type="button" id="recommencer">Recommencer le décodage</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p>
+    <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
+  </footer>
+
+  <script src="../js/header-loader.js?v=9"></script>
+  <script src="decodeur.js?v=1"></script>
+  <script src="../js/veille.js?v=10" data-api="../missions/rapports.php" data-rapports="../missions/missions.html"></script>
+</body>
+</html>

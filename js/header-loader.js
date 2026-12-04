@@ -89,6 +89,7 @@ function configureHeader(header, page) {
     discovery: { base: "../", current: "discovery" },
     crisis: { base: "../", current: "crisis" },
     dashboard: { base: "../", current: "dashboard" },
+    decoder: { base: "../", current: "decoder" },
   };
   const route = routes[page];
   if (!route) throw new Error(`Unknown shared header page: ${page}`);
@@ -107,6 +108,7 @@ function configureHeader(header, page) {
     discovery: `${route.base}decouverte/decouverte.html`,
     crisis: `${route.base}urgence/urgence.html`,
     dashboard: `${route.base}tableau-de-bord/tableau.html`,
+    decoder: `${route.base}decodeur/decodeur.html`,
   };
   Object.entries(links).forEach(([key, href]) => {
     const link = header.querySelector(`[data-header-link="${key}"]`);
