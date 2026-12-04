@@ -408,3 +408,4 @@ FodyWeavers.xsd
 !/decouverte/migration.sql
 !/decouverte/seed-lore.sql
 !/missions/alert-banner.sql
+!/bdd.sql
