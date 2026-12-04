@@ -504,6 +504,7 @@ $("#doc").addEventListener("click", async (e) => {
   try {
     await envoyer(donnees);
     await charger();
+    dispatchEvent(new Event("veille:actualiser")); // met le ruban à jour tout de suite
     ouvrirRapport(b.dataset.ref);
   } catch (err) {
     message(msg, err.message, true);
@@ -571,4 +572,19 @@ document.querySelectorAll(".doc-dialog").forEach((d) => d.addEventListener("clic
 })();
 
 majVerrou();
-charger();
+// missions.html#INC-0010 : ouvre directement la fiche du rapport
+// (aussi quand on clique sur le bandeau « Dernière alerte » depuis cette page)
+const ouvrirDepuisAdresse = () => {
+  const ref = decodeURIComponent(location.hash.slice(1));
+  if (ref) ouvrirRapport(ref);
+};
+charger().then(ouvrirDepuisAdresse);
+addEventListener("hashchange", ouvrirDepuisAdresse);
+// même adresse déjà affichée : le navigateur ne déclenche pas « hashchange », on rouvre la fiche nous-mêmes
+document.addEventListener("click", (e) => {
+  const lien = e.target.closest("a.veille-bandeau");
+  if (lien && lien.hash && lien.hash === location.hash) {
+    e.preventDefault();
+    ouvrirDepuisAdresse();
+  }
+});
