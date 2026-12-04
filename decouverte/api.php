@@ -100,6 +100,11 @@ if ($action === 'drafts') {
     ]);
 }
 
+if ($action === 'updates_reset') {
+    $db->exec('DELETE FROM discovery_updates');
+    out(['ok' => true]);
+}
+
 if ($action === 'faq_save') {
     $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
     $question = trim((string) ($_POST['question'] ?? ''));

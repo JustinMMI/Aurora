@@ -27,6 +27,12 @@ async function post(action,fields={}){
     if(action==='verifier'){if(accessCode!=='local')throw new Error('Code d’accès incorrect.');return{ok:true,recommended:['phénomène naturel inexpliqué','structure d’origine inconnue','découverte scientifique majeure','anomalie géologique active']};}
     if(accessCode!=='local')throw new Error('Code d’accès incorrect.');const data=localState();
     if(action==='drafts')return{drafts:data.drafts};
+    if(action==='updates_reset'){
+      data.updates=[];
+      data.drafts=[];
+      localSave(data);
+      return{ok:true};
+    }
     if(action==='faq_save'){const terms=localForbidden(`${fields.question}\n${fields.answer}`);if(terms.length)throw Object.assign(new Error('Enregistrement bloqué : retire les termes interdits.'),{terms});const id=Number(fields.id);if(id){const item=data.faq.find(x=>x.id===id);if(!item)throw new Error('FAQ introuvable.');Object.assign(item,{question:fields.question,answer:fields.answer,sort_order:Number(fields.sort_order)});}else data.faq.push({id:data.nextId++,question:fields.question,answer:fields.answer,sort_order:Number(fields.sort_order)});localSave(data);return{ok:true};}
     if(action==='faq_delete'){data.faq=data.faq.filter(x=>x.id!==Number(fields.id));localSave(data);return{ok:true};}
     if(action==='save'||action==='publish'){
@@ -207,5 +213,20 @@ $('#update-form').addEventListener('submit',async e=>{
 });
 
 $('#cancel-draft-edit').addEventListener('click',clearDraftEdit);
+
+$('#reset-updates').addEventListener('click',async()=>{
+  const confirmed=confirm('Réinitialiser les mises à jour ? Toutes les mises à jour publiées et tous les brouillons seront supprimés définitivement.');
+  if(!confirmed)return;
+
+  try{
+    await post('updates_reset');
+    clearDraftEdit();
+    updateMessage('Les mises à jour et les brouillons ont été supprimés.');
+    await loadDrafts();
+    await loadFeed();
+  }catch(error){
+    updateMessage(error.message,true);
+  }
+});
 if(accessCode)post('verifier').then(result=>$('#recommended-words').replaceChildren(...result.recommended.map(word=>{const tag=document.createElement('span');tag.textContent=word;return tag;}))).catch(()=>{accessCode='';sessionStorage.removeItem(codeKey);sessionStorage.removeItem('nova-access');});
 loadFeed();setInterval(loadFeed,30000);
