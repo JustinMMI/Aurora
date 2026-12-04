@@ -143,6 +143,16 @@
         <span class="mono">CYCLE · 4,7 S</span>
       </header>
       <canvas id="canvas" aria-label="Visualisation de la pulsation lumineuse"></canvas>
+      <div class="oscilloscope-controls">
+        <button id="signal-toggle" class="oscilloscope-control" type="button" aria-pressed="false">Pause</button>
+        <div class="signal-speeds" role="group" aria-label="Vitesse du signal">
+          <button class="oscilloscope-control" type="button" data-signal-speed="0.5" aria-pressed="false">0,5×</button>
+          <button class="oscilloscope-control is-active" type="button" data-signal-speed="1" aria-pressed="true">1×</button>
+          <button class="oscilloscope-control" type="button" data-signal-speed="2" aria-pressed="false">2×</button>
+        </div>
+        <button id="signal-marker-clear" class="oscilloscope-control" type="button" disabled>Effacer le marqueur</button>
+        <span class="oscilloscope-hint">Survole le signal; clique pour fixer le marqueur</span>
+      </div>
     </section>
     <section class="discovery-feed" aria-labelledby="feed-title">
       <header>

@@ -12,7 +12,14 @@ if (canvas && context) {
   let canvasHeight = 0;
   let displayOffset = 0;
   let lastFrameTime = performance.now();
-  const animationStartedAt = lastFrameTime;
+  let animationTime = 0;
+  let displaySpeed = 1;
+  let paused = false;
+  let markerPosition = null;
+  let markerPinned = false;
+  const pauseButton = document.getElementById("signal-toggle");
+  const clearMarkerButton = document.getElementById("signal-marker-clear");
+  const speedButtons = [...document.querySelectorAll("[data-signal-speed]")];
   let audioContext = null;
   let analyser = null;
   let oscillator = null;
@@ -98,18 +105,20 @@ if (canvas && context) {
       waveform.set(dataArray.subarray(0, sampleCount));
     }
 
-    const timeSinceStart = (now - animationStartedAt) / 1000;
-    const beatPhase = timeSinceStart % cycleDuration;
+    if (!paused) animationTime += elapsed;
+    const beatPhase = animationTime % cycleDuration;
     const primaryBeat = smoothPulse(beatPhase, 0.08, 0.15, 0.35);
     const secondaryBeat = 1.65 * smoothPulse(beatPhase, 0.1, 0.22, 0.58);
     const pulse = Math.max(primaryBeat, secondaryBeat);
     const heartbeatAmplitude = 0.12 + 0.88 * pulse;
 
-    window.dispatchEvent(new CustomEvent("nova:light-pulse", {
-      detail: { amplitude: heartbeatAmplitude, phase: beatPhase },
-    }));
+    if (!paused) {
+      window.dispatchEvent(new CustomEvent("nova:light-pulse", {
+        detail: { amplitude: heartbeatAmplitude, phase: beatPhase },
+      }));
+      displayOffset = (displayOffset + elapsed * sampleCount * 0.16 * displaySpeed) % sampleCount;
+    }
 
-    displayOffset = (displayOffset + elapsed * sampleCount * 0.16) % sampleCount;
     context.fillStyle = "rgba(2, 9, 30, 0.22)";
     context.fillRect(0, 0, canvasWidth, canvasHeight);
     context.strokeStyle = "#86fff6";
@@ -132,6 +141,16 @@ if (canvas && context) {
     }
 
     context.stroke();
+
+    if (markerPosition !== null) {
+      const markerX = markerPosition * canvasWidth;
+      context.strokeStyle = "rgba(255, 239, 197, .55)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(markerX, 0);
+      context.lineTo(markerX, canvasHeight);
+      context.stroke();
+    }
   }
 
   resizeCanvas();
@@ -140,5 +159,44 @@ if (canvas && context) {
   window.addEventListener("pointerdown", unlockAudio, { once: true });
   window.addEventListener("keydown", unlockAudio, { once: true });
   canvas.addEventListener("click", unlockAudio);
+  canvas.addEventListener("pointermove", (event) => {
+    if (markerPinned) return;
+    const bounds = canvas.getBoundingClientRect();
+    markerPosition = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  });
+  canvas.addEventListener("pointerleave", () => {
+    if (!markerPinned) markerPosition = null;
+  });
+  canvas.addEventListener("click", (event) => {
+    const bounds = canvas.getBoundingClientRect();
+    markerPosition = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    markerPinned = true;
+    clearMarkerButton.disabled = false;
+  });
+
+  clearMarkerButton?.addEventListener("click", () => {
+    markerPinned = false;
+    markerPosition = null;
+    clearMarkerButton.disabled = true;
+  });
+
+  pauseButton?.addEventListener("click", () => {
+    paused = !paused;
+    pauseButton.textContent = paused ? "Reprendre" : "Pause";
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    lastFrameTime = performance.now();
+  });
+
+  speedButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      displaySpeed = Number(button.dataset.signalSpeed) || 1;
+      speedButtons.forEach((speedButton) => {
+        const selected = speedButton === button;
+        speedButton.classList.toggle("is-active", selected);
+        speedButton.setAttribute("aria-pressed", String(selected));
+      });
+    });
+  });
+
   requestAnimationFrame(drawFrame);
 }
