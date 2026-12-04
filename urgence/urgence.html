@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" href="../assets/favicon.png">
 
   <link rel="stylesheet" href="../style.css?v=veille5">
+  <link rel="stylesheet" href="../equipage/statut.css">
   <link rel="stylesheet" href="urgence.css">
 </head>
 <body>
@@ -40,11 +41,19 @@
     </section>
 
     <nav class="crise-sommaire" aria-label="Sommaire">
+      <a href="#statut">Statut de l'équipage</a>
       <a href="#dementi">Démenti officiel</a>
       <a href="#vrai-faux">Vrai ou faux ?</a>
       <a href="#video">Vidéo de l'équipage</a>
       <a href="#faq">Questions fréquentes</a>
     </nav>
+
+    <section id="statut" class="crise-bloc">
+      <h2>Statut de l'équipage</h2>
+      <p>L'activité de chaque astronaute et son dernier signe de vie reçu par le Centre de Contrôle.</p>
+      <p class="crise-heure mono">Mis à jour le <span data-statut-maj>—</span></p>
+      <div class="statut-equipage" data-statut-equipage></div>
+    </section>
 
     <section id="dementi" class="crise-bloc">
       <h2>Démenti officiel</h2>
@@ -107,13 +116,10 @@
           <p>« Actuellement il n'existe aucune forme de vie extraterrestre à bord du vaisseau Odyssey IV. Les six membres d'équipage sont à bord, en bonne santé et, comme dit récemment, aucune forme de vie n'a été détectée pour l'instant, et surtout pas à l'intérieur du vaisseau Odyssey IV. »</p>
         </section>
 
-        <section>
+        <section class="dossier-video">
           <h3>Vidéo de l'équipage</h3>
           <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
-          <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
-            <source src="../assets/video/message-equipage.mp4" type="video/mp4">
-            Votre navigateur ne peut pas lire cette vidéo.
-          </video>
+          <video class="crise-video" src="../assets/video/dossier-1.mp4" controls preload="metadata" poster="../assets/images/planet/planet_1.png"></video>
           <p><strong>Dr. E. Silva :</strong> « Ici le Dr. Silva, médecin de bord. J'ai examiné chacun des six membres de l'équipage. Tout le monde va bien. Il n'y a personne d'autre que nous à bord de l'Odyssey IV. »</p>
         </section>
 
@@ -146,13 +152,10 @@
           <p>« La vidéo qui circule sous le hashtag #AuroraAlien est un deepfake. Elle a été générée artificiellement et ne correspond à aucune image officielle des caméras du vaisseau. Les analyses techniques en cours confirment sa falsification. »</p>
         </section>
 
-        <section>
+        <section class="dossier-video">
           <h3>Vidéo de l'équipage</h3>
           <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
-          <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
-            <source src="../assets/video/message-equipage.mp4" type="video/mp4">
-            Votre navigateur ne peut pas lire cette vidéo.
-          </video>
+          <video class="crise-video" src="../assets/video/dossier-2.mp4" controls preload="metadata" poster="../assets/images/planet/planet_1.png"></video>
           <p><strong>Spc. N. Davis :</strong> « Ici Davis, responsable des communications. C'est moi qui envoie toutes les images du vaisseau vers la Terre. La vidéo #AuroraAlien ne vient pas de nos caméras. »</p>
         </section>
 
@@ -185,13 +188,10 @@
           <p>« Aucune donnée de télémétrie, aucun capteur et aucun enregistrement ne signale une anomalie biologique ou technique à bord. Les systèmes de survie fonctionnent dans les paramètres nominaux. »</p>
         </section>
 
-        <section>
+        <section class="dossier-video">
           <h3>Vidéo de l'équipage</h3>
           <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
-          <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
-            <source src="../assets/video/message-equipage.mp4" type="video/mp4">
-            Votre navigateur ne peut pas lire cette vidéo.
-          </video>
+          <video class="crise-video" src="../assets/video/dossier-3.mp4" controls preload="metadata" poster="../assets/images/planet/planet_1.png"></video>
           <p><strong>Spc. T. Wong :</strong> « Ici Wong, ingénieure de bord. Je surveille tous les capteurs du vaisseau. Aucune alarme, aucune anomalie. Le support vie, l'énergie et la propulsion fonctionnent normalement. »</p>
         </section>
 
@@ -224,13 +224,10 @@
           <p>« Le CCA condamne avec la plus grande fermeté le harcèlement dont sont victimes les familles des membres d'équipage, sollicitées à leur domicile par des journalistes. Ces proches n'ont pas à subir les conséquences d'une désinformation et de harcèlement. Nous demandons aux médias de respecter leur vie privée et leur dignité, et nous nous réservons le droit d'engager toute action utile contre les auteurs de ces intrusions et de la diffusion de contenus falsifiés. »</p>
         </section>
 
-        <section>
+        <section class="dossier-video">
           <h3>Vidéo de l'équipage</h3>
           <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
-          <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
-            <source src="../assets/video/message-equipage.mp4" type="video/mp4">
-            Votre navigateur ne peut pas lire cette vidéo.
-          </video>
+          <video class="crise-video" src="../assets/video/dossier-4.mp4" controls preload="metadata" poster="../assets/images/planet/planet_1.png"></video>
           <p><strong>Cdt. E. Ripley :</strong> « Ici la commandante Ripley. Nous savons que nos familles ont été sollicitées. Nous leur envoyons tout notre soutien, et nous demandons à chacun de les laisser en paix. »</p>
         </section>
 
@@ -301,5 +298,7 @@
   </footer>
 
   <script src="../js/header-loader.js?v=7"></script>
+  <script src="urgence.js"></script>
+  <script src="../equipage/statut.js"></script>
 </body>
 </html>
