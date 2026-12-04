@@ -574,7 +574,18 @@ document.querySelectorAll(".doc-dialog").forEach((d) => d.addEventListener("clic
 
 majVerrou();
 // missions.html#INC-0010 : ouvre directement la fiche du rapport
-charger().then(() => {
+// (aussi quand on clique sur le bandeau « Dernière alerte » depuis cette page)
+const ouvrirDepuisAdresse = () => {
   const ref = decodeURIComponent(location.hash.slice(1));
   if (ref) ouvrirRapport(ref);
+};
+charger().then(ouvrirDepuisAdresse);
+addEventListener("hashchange", ouvrirDepuisAdresse);
+// même adresse déjà affichée : le navigateur ne déclenche pas « hashchange », on rouvre la fiche nous-mêmes
+document.addEventListener("click", (e) => {
+  const lien = e.target.closest("a.veille-bandeau");
+  if (lien && lien.hash && lien.hash === location.hash) {
+    e.preventDefault();
+    ouvrirDepuisAdresse();
+  }
 });

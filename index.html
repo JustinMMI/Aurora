@@ -62,8 +62,6 @@
       <div class="tile"><span class="mono">ÉTAT DE L'ÉQUIPAGE</span><b class="ok">NOMINAL</b></div>
     </section>
 
-    <!-- Veille : dernière alerte (rempli par js/veille.js depuis l'API des rapports) -->
-    <section class="veille" id="veille" data-veille aria-live="polite" aria-label="Veille : dernière alerte"></section>
 
     <section id="mission" class="section">
       <p class="tag mono">// 01 — LA MISSION</p>
@@ -147,6 +145,6 @@
   <script src="js/header-loader.js?v=2"></script>
   <script type="module" src="js/planete.js?v=4"></script>
   <script src="js/script.js?v=8"></script>
-  <script src="js/veille.js?v=5" data-api="missions/rapports.php" data-lien="#veille" data-rapports="missions/missions.html"></script>
+  <script src="js/veille.js?v=6" data-api="missions/rapports.php" data-rapports="missions/missions.html"></script>
 </body>
 </html>
