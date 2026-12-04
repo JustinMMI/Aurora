@@ -88,6 +88,65 @@ body {
   border: 1px solid #86fff622;
 }
 
+.oscilloscope-controls {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding-top: .8rem;
+}
+
+.oscilloscope-control {
+  min-width: 3.2rem;
+  padding: .45rem .7rem;
+  border: 1px solid #86fff655;
+  background: #07143a;
+  color: #d9caef;
+  font: 600 .68rem monospace;
+  cursor: pointer;
+  transition: color .18s, background .18s, border-color .18s, box-shadow .18s;
+}
+
+.oscilloscope-control:hover,
+.oscilloscope-control:focus-visible,
+.oscilloscope-control.is-active {
+  border-color: #86fff6;
+  background: #0c3150;
+  color: #ffefc5;
+  box-shadow: 0 0 12px #86fff633;
+  outline: none;
+}
+
+.oscilloscope-control:disabled {
+  border-color: #86fff622;
+  background: #07143a;
+  color: #86fff655;
+  box-shadow: none;
+  cursor: default;
+}
+
+.signal-speeds {
+  display: flex;
+  gap: .3rem;
+}
+
+.oscilloscope-hint {
+  margin-left: auto;
+  color: #86fff6aa;
+  font: .62rem monospace;
+  letter-spacing: .04em;
+}
+
+@media (max-width: 600px) {
+  .oscilloscope-controls {
+    flex-wrap: wrap;
+  }
+
+  .oscilloscope-hint {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 .crystal-admin-button {
   pointer-events: auto;
   top: 1.25rem;
