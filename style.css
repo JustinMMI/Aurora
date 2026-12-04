@@ -31,7 +31,6 @@ a { color: inherit; text-decoration: none; }
 
 #stars { position: fixed; inset: 0; z-index: -1; }
 
-
 .statusbar {
   display: flex; gap: .8rem; align-items: center; justify-content: center;
   font-size: .72rem; color: var(--muted);
@@ -41,7 +40,6 @@ a { color: inherit; text-decoration: none; }
 .statusbar .sep { opacity: .4; }
 .statusbar .faible { color: #ffb86b; }
 @keyframes pulse { 50% { opacity: .3; } }
-
 
 .nav {
   position: sticky; top: 0; z-index: 50;
@@ -67,7 +65,6 @@ a { color: inherit; text-decoration: none; }
 .burger[aria-expanded="true"] span:first-child { top: 11px; transform: rotate(45deg); }
 .burger[aria-expanded="true"] span:last-child { bottom: 11px; transform: rotate(-45deg); }
 
-
 .btn {
   display: inline-block; padding: .85rem 1.5rem; border-radius: 999px; border: 0; cursor: pointer;
   font: 400 1.28rem "Actor", sans-serif; color: var(--bg);
@@ -79,7 +76,6 @@ a { color: inherit; text-decoration: none; }
 .btn-sm { padding: .5rem 1.1rem; font-size: 1.15rem; }
 .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
 .btn-ghost:hover { border-color: var(--primary); box-shadow: none; }
-
 
 .hero {
   max-width: var(--maxw); margin: 0 auto;
@@ -126,7 +122,6 @@ h1 { font-size: clamp(2.4rem, 4.2vw, 3.5rem); line-height: 1.05; margin-bottom: 
 .hud span { color: var(--muted); }
 .hud b { color: var(--primary); font-weight: 600; }
 
-
 .telemetry {
   max-width: var(--maxw); margin: 0 auto 2rem; padding: 0 clamp(1rem, 4vw, 3rem);
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
@@ -135,7 +130,6 @@ h1 { font-size: clamp(2.4rem, 4.2vw, 3.5rem); line-height: 1.05; margin-bottom: 
 .tile span { display: block; font-size: .7rem; color: var(--muted); margin-bottom: .4rem; }
 .tile { min-width: 0; }
 .tile b { display: block; font-size: clamp(1.62rem, 6.07vw, 2.44rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-
 
 .section { max-width: var(--maxw); margin: 0 auto; padding: 5rem clamp(1rem, 4vw, 3rem); }
 h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 1rem; }
@@ -150,10 +144,8 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .card h3 { margin-bottom: .5rem; }
 .card p { color: var(--muted); }
 
-
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s; }
 .reveal.visible { opacity: 1; transform: none; }
-
 
 .crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
 .member {
@@ -191,7 +183,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .member-rating-segment.filled { background: var(--primary); }
 .member-rating-value { color: var(--primary); text-align: right; font-variant-numeric: tabular-nums; }
 
-
 .filters { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1.5rem 0 2rem; }
 .chip {
   background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
@@ -219,7 +210,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .transmissions-link { margin-top: 1rem; }
 @keyframes fadeIn { from { opacity: 0; transform: translateX(-8px); } }
 
-
 .split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: center; }
 .split p { color: var(--muted); margin-bottom: 1rem; }
 .split p strong { color: var(--text); }
@@ -229,7 +219,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   padding: 1rem 1.2rem; display: flex; flex-direction: column;
 }
 .services span { color: var(--primary); font-size: .75rem; }
-
 
 .newsletter {
   text-align: center; margin-bottom: 4rem;
@@ -246,7 +235,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .form-msg { margin-top: 1rem; font-size: 1.08rem; min-height: 1.2em; }
 .form-msg.err { color: var(--warn); }
 .form-msg.ok { color: var(--ok); }
-
 
 .footer { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 1.15rem; }
 .footer .mono { font-size: .72rem; margin-bottom: .3rem; color: var(--primary); }
@@ -290,7 +278,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
-
 
 .missions-head { padding-bottom: 1rem; }
 .back { display: inline-block; font-size: .75rem; color: var(--muted); margin-bottom: 2rem; transition: color .2s; }
@@ -336,8 +323,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .missions-stats .tile:last-child { grid-column: 1 / -1; }
 }
 
-
-/* ---------- Veille / dernière alerte ---------- */
 .veille {
   --veille: var(--primary);
   max-width: var(--maxw); margin: 2.5rem auto 0; padding: 1.6rem clamp(1rem, 3vw, 2rem);
@@ -372,7 +357,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .veille[data-niveau="confidentiel"] .veille-texte { font-style: italic; }
 .veille-meta { font-size: .7rem; color: var(--muted); margin-top: .8rem; }
 
-/* onde du signal : calme = petite oscillation, alerte = pics irréguliers */
 .veille-onde { display: flex; align-items: center; gap: 3px; height: 40px; margin-top: 1rem; }
 .veille-onde span {
   flex: 1; max-width: 6px; height: 20%; border-radius: 2px; background: var(--veille); opacity: .75;
@@ -387,7 +371,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .veille-majs li span { display: block; font-size: .65rem; color: var(--muted); }
 .veille-majs .a-venir { color: var(--muted); font-style: italic; border-left-style: dashed; }
 
-/* boutons public / confidentiel (visibles avec le code d'accès) */
 .veille-admin { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
 .veille-admin .btn:disabled { opacity: .4; cursor: default; transform: none; }
 .veille-admin .form-msg { flex-basis: 100%; font-size: .75rem; color: #ff6b7a; }
@@ -404,7 +387,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .veille-badge { margin-left: 0; }
 }
 
-/* ---------- Bandeau « Dernière alerte » (toutes les pages) ---------- */
 .veille-bandeau {
   --veille: var(--primary);
   display: flex; align-items: center; justify-content: center; gap: 1.1rem; flex-wrap: nowrap;
@@ -440,7 +422,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .vb-statut { font-size: clamp(1.5rem, 5vw, 2rem); flex-basis: 100%; order: -1; text-align: left; }
 }
 
-/* Dialogues d’administration partagés : même feuille officielle que les panneaux de rapports. */
 .shared-auth-dialog {
   width: min(440px, 94vw); max-height: 92vh; margin: auto; padding: 0;
   border: 0; background: transparent; color: var(--text);
@@ -464,7 +445,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 
 .nav .shared-auth-dialog { position: fixed; }
 
-/* Bannière d'urgence (page d'accueil) : mène au centre de crise */
 .banniere-urgence {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem 1rem;
   padding: .8rem 1rem;
@@ -474,7 +454,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .banniere-urgence .mono { font-size: .8rem; font-weight: 600; color: #ffd2d6; }
 .banniere-urgence span:nth-child(2) { text-decoration: underline; }
 
-/* Bouton « Accès cellule » : discret, en bas à gauche de l'écran */
 .admin-auth {
   position: fixed; left: 1rem; bottom: 1rem; z-index: 40;
   padding: .3rem .6rem; border: 1px solid transparent; border-radius: 6px;
@@ -483,3 +462,6 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 }
 .admin-auth:hover,
 .admin-auth:focus-visible { opacity: 1; border-color: var(--line); }
+
+.btn-crise { background: #5c1016; color: #fff; border: 1px solid #ff8a93; box-shadow: none; }
+.btn-crise:hover { box-shadow: none; background: #7a1820; }

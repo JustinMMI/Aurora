@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Centre de crise — Informations vérifiées · CCA</title>
-  <meta name="description" content="Centre de crise du Centre de Contrôle Aurora : informations vérifiées et démentis officiels sur la mission Odyssey IV.">
+  <meta name="description" content="Centre de crise du Centre de Contrôle Aurora : informations vérifiées et démentis officiels sur les rumeurs #AuroraAlien autour de la mission Odyssey IV.">
   <link href="https://fonts.googleapis.com/css2?family=Actor&family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
 
@@ -13,101 +13,89 @@
 </head>
 <body>
 
-  <div data-site-header data-page="tracking" data-endpoint="../header.php"></div>
+  <div data-site-header data-page="crisis" data-endpoint="../header.php"></div>
 
   <main class="crise">
 
     <section class="crise-entete">
       <p class="crise-etiquette mono">CENTRE DE CRISE · INFORMATIONS OFFICIELLES</p>
-      <h1>Ce qui est vrai, ce qui est faux</h1>
+      <h1>Rumeurs #AuroraAlien : ce qui est vrai, ce qui est faux</h1>
       <p>Cette page regroupe toutes les informations <strong>vérifiées</strong> par le Centre de Contrôle Aurora (CCA) au sujet de la mission Odyssey IV. Elle est mise à jour dès qu'une nouvelle information est confirmée.</p>
-      <p class="crise-maj mono">Dernière mise à jour : <time datetime="2026-12-04T09:00Z">04/12/2026 à 09:00 UTC</time></p>
+      <p class="crise-maj mono">Dernière mise à jour : <time datetime="2079-12-04T06:00">04/12/2079 à 06:00</time></p>
     </section>
 
     <section class="crise-resume" aria-label="Situation actuelle">
       <div class="crise-case">
         <span class="mono">ÉQUIPAGE</span>
-        <b class="vert">6 / 6 en bonne santé</b>
+        <b class="vert">6 / 6 à bord, en bonne santé</b>
       </div>
       <div class="crise-case">
-        <span class="mono">VAISSEAU</span>
-        <b class="vert">Opérationnel</b>
+        <span class="mono">SYSTÈMES DE SURVIE</span>
+        <b class="vert">Nominaux</b>
       </div>
       <div class="crise-case">
-        <span class="mono">LIAISON RADIO</span>
-        <b class="orange">Perturbée (tempête solaire)</b>
+        <span class="mono">VIE EXTRATERRESTRE</span>
+        <b class="vert">Aucune détectée</b>
       </div>
     </section>
 
     <nav class="crise-sommaire" aria-label="Sommaire">
       <a href="#dementi">Démenti officiel</a>
       <a href="#vrai-faux">Vrai ou faux ?</a>
-      <a href="#preuves">Les preuves</a>
       <a href="#video">Vidéo de l'équipage</a>
       <a href="#faq">Questions fréquentes</a>
     </nav>
 
     <section id="dementi" class="crise-bloc">
       <h2>Démenti officiel</h2>
-      <p class="crise-heure mono">Publié le <time datetime="2026-12-04T08:30Z">04/12/2026 à 08:30 UTC</time> · Réf. CCA-COM-001</p>
+      <p class="crise-heure mono">Publié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time> · Pour diffusion immédiate</p>
 
-      <div class="crise-communique">
-        <p>Depuis le 3 décembre, des messages circulent sur les réseaux sociaux affirmant que l'équipage de l'Odyssey IV aurait disparu ou que la mission serait truquée.</p>
-        <p><strong>Ces informations sont fausses.</strong></p>
-        <p>Une tempête solaire a perturbé nos communications pendant plusieurs heures. Ce phénomène est connu et prévu dans nos procédures. Pendant cette coupure, le vaisseau a continué de fonctionner normalement. La liaison a été rétablie et les six astronautes ont confirmé qu'ils allaient bien.</p>
-        <p>Nous invitons chacun à ne se fier qu'aux informations publiées sur ce site.</p>
-        <p class="crise-signature">— Direction du Centre de Contrôle Aurora</p>
-      </div>
+      <iframe class="crise-pdf" src="dementi-officiel-cca.pdf" title="Communiqué officiel du CCA (PDF)"></iframe>
+
+      <a class="crise-pdf-lien" href="dementi-officiel-cca.pdf" target="_blank">Ouvrir ou télécharger le communiqué (PDF) →</a>
     </section>
-
 
     <section id="vrai-faux" class="crise-bloc">
       <h2>Vrai ou faux ?</h2>
-      <p>Les rumeurs que nous avons vérifiées, une par une.</p>
+      <p>Les rumeurs que nous avons vérifiées, une par une. Cliquez sur une rumeur pour voir son dossier complet.</p>
 
       <article class="crise-rumeur">
         <span class="crise-tampon faux">Faux</span>
-        <h3>« L'équipage a disparu »</h3>
-        <p>Les six astronautes sont en vie et en bonne santé. Leur dernier contrôle médical date d'aujourd'hui.</p>
-        <p class="crise-heure mono">Vérifié le <time datetime="2026-12-04T08:15Z">04/12/2026 à 08:15 UTC</time></p>
-        <!-- Ce bouton ouvre la fenêtre qui a l'id "dossier-1" -->
+        <h3>« Une forme de vie extraterrestre est à bord de l'Odyssey IV »</h3>
+        <p>Aucune forme de vie n'a été détectée, et surtout pas à l'intérieur du vaisseau. Les six membres d'équipage sont à bord et en bonne santé.</p>
+        <p class="crise-heure mono">Vérifié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time></p>
         <button class="crise-ouvrir" type="button" popovertarget="dossier-1">Voir le dossier complet →</button>
       </article>
+
       <article class="crise-rumeur">
         <span class="crise-tampon faux">Faux</span>
-        <h3>« Le vaisseau a été détruit par la tempête »</h3>
-        <p>Le vaisseau a été protégé par son blindage. Aucun dégât n'a été constaté sur les systèmes principaux.</p>
-        <p class="crise-heure mono">Vérifié le <time datetime="2026-12-04T07:50Z">04/12/2026 à 07:50 UTC</time></p>
-        <!-- Ce bouton ouvre la fenêtre qui a l'id "dossier-2" -->
+        <h3>« La vidéo #AuroraAlien a été filmée à bord du vaisseau »</h3>
+        <p>Cette vidéo est un deepfake : elle a été générée artificiellement et ne correspond à aucune image des caméras du vaisseau.</p>
+        <p class="crise-heure mono">Vérifié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time></p>
         <button class="crise-ouvrir" type="button" popovertarget="dossier-2">Voir le dossier complet →</button>
       </article>
+
       <article class="crise-rumeur">
         <span class="crise-tampon faux">Faux</span>
-        <h3>« Les photos de Kepler-452c sont fausses »</h3>
-        <p>Les images ont été prises par l'équipage et transmises par le vaisseau. Chaque fichier est vérifié par nos équipes avant publication.</p>
-        <p class="crise-heure mono">Vérifié le <time datetime="2026-12-04T07:30Z">04/12/2026 à 07:30 UTC</time></p>
-        <!-- Ce bouton ouvre la fenêtre qui a l'id "dossier-3" -->
+        <h3>« Les capteurs ont détecté une anomalie à bord »</h3>
+        <p>Aucune donnée de télémétrie, aucun capteur et aucun enregistrement ne signale d'anomalie biologique ou technique. Les systèmes de survie sont nominaux.</p>
+        <p class="crise-heure mono">Vérifié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time></p>
         <button class="crise-ouvrir" type="button" popovertarget="dossier-3">Voir le dossier complet →</button>
       </article>
+
       <article class="crise-rumeur">
         <span class="crise-tampon vrai">Vrai</span>
-        <h3>« Le contact avec le vaisseau a été coupé »</h3>
-        <p>Oui, pendant environ 6 heures, à cause de la tempête solaire. La liaison est rétablie, même si elle reste plus faible que d'habitude.</p>
-        <p class="crise-heure mono">Vérifié le <time datetime="2026-12-04T06:40Z">04/12/2026 à 06:40 UTC</time></p>
-        <!-- Ce bouton ouvre la fenêtre qui a l'id "dossier-4" -->
+        <h3>« Des journalistes se sont rendus chez les familles de l'équipage »</h3>
+        <p>C'est malheureusement vrai. Le CCA condamne fermement ce harcèlement et demande aux médias de respecter la vie privée des proches.</p>
+        <p class="crise-heure mono">Vérifié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time></p>
         <button class="crise-ouvrir" type="button" popovertarget="dossier-4">Voir le dossier complet →</button>
       </article>
 
-      <!-- ===== LES DOSSIERS =====
-           Chaque <div popover> est une fenêtre cachée.
-           Elle s'ouvre quand on clique sur le bouton qui a le même nom dans popovertarget.
-           On la ferme avec la croix, la touche Échap ou en cliquant à côté. -->
-      <!-- ===== Dossier 1 ===== -->
       <div class="crise-dossier" id="dossier-1" popover>
         <header class="dossier-entete">
           <div>
             <p class="mono dossier-org">CCA · DOSSIER DE VÉRIFICATION N°1</p>
-            <h2>« L'équipage a disparu »</h2>
+            <h2>« Une forme de vie extraterrestre est à bord de l'Odyssey IV »</h2>
           </div>
           <span class="crise-tampon faux">Faux</span>
           <button class="dossier-fermer" type="button" popovertarget="dossier-1" popovertargetaction="hide" aria-label="Fermer">✕</button>
@@ -115,51 +103,38 @@
 
         <section>
           <h3>Démenti officiel</h3>
-          <p class="crise-heure mono">Publié le <time datetime="2026-12-04T08:30Z">04/12/2026 à 08:30 UTC</time> · Réf. CCA-COM-001</p>
-          <p>Le Centre de Contrôle Aurora dément formellement toute disparition de l'équipage. Les six astronautes de l'Odyssey IV ont répondu à l'appel de contrôle dès le retour de la liaison. Leur état de santé est jugé bon par le médecin de bord, le Dr. E. Silva.</p>
-        </section>
-
-        <section>
-          <h3>Les preuves</h3>
-          <ul class="crise-preuves">
-            <li>
-              <h4>Rapports officiels de la mission</h4>
-              <p>Le rapport de reprise de contact, signé par la commandante Ripley.</p>
-              <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T08:00Z">04/12/2026 à 08:00 UTC</time></p>
-              <a class="crise-lien" href="../missions/missions.html">Voir les rapports →</a>
-            </li>
-          </ul>
+          <p class="crise-heure mono">Publié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time> · Communiqué officiel du CCA</p>
+          <p>« Actuellement il n'existe aucune forme de vie extraterrestre à bord du vaisseau Odyssey IV. Les six membres d'équipage sont à bord, en bonne santé et, comme dit récemment, aucune forme de vie n'a été détectée pour l'instant, et surtout pas à l'intérieur du vaisseau Odyssey IV. »</p>
         </section>
 
         <section>
           <h3>Vidéo de l'équipage</h3>
-          <p class="crise-heure mono">Reçue le <time datetime="2026-12-04T08:45Z">04/12/2026 à 08:45 UTC</time></p>
+          <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
           <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
             <source src="../assets/video/message-equipage.mp4" type="video/mp4">
             Votre navigateur ne peut pas lire cette vidéo.
           </video>
-          <p><strong>Cdt. E. Ripley :</strong> « Ici la commandante Ripley. Nous avons perdu le contact avec la Terre pendant quelques heures, mais tout l'équipage va bien. Les six membres sont à bord et en bonne santé. »</p>
+          <p><strong>Dr. E. Silva :</strong> « Ici le Dr. Silva, médecin de bord. J'ai examiné chacun des six membres de l'équipage. Tout le monde va bien. Il n'y a personne d'autre que nous à bord de l'Odyssey IV. »</p>
         </section>
 
         <section>
           <h3>Questions fréquentes</h3>
           <details class="crise-question">
-            <summary>Pourquoi n'avait-on plus de nouvelles ?</summary>
-            <p>La tempête solaire a coupé la liaison radio pendant environ 6 heures. L'équipage, lui, n'a jamais été en danger.</p>
+            <summary>Le CCA cache-t-il une découverte ?</summary>
+            <p>Non. Depuis le lancement d'Odyssey IV, le CCA communique ouvertement sur la mission. Si une forme de vie était un jour détectée, l'information serait rendue publique.</p>
           </details>
           <details class="crise-question">
-            <summary>Comment savoir que l'équipage va bien ?</summary>
-            <p>Chaque astronaute a répondu personnellement à l'appel de contrôle, et la commandante a enregistré un message vidéo.</p>
+            <summary>D'où vient cette rumeur ?</summary>
+            <p>Elle s'est propagée sur les réseaux sociaux à partir d'une fausse vidéo publiée sous le hashtag #AuroraAlien.</p>
           </details>
         </section>
       </div>
 
-      <!-- ===== Dossier 2 ===== -->
       <div class="crise-dossier" id="dossier-2" popover>
         <header class="dossier-entete">
           <div>
             <p class="mono dossier-org">CCA · DOSSIER DE VÉRIFICATION N°2</p>
-            <h2>« Le vaisseau a été détruit par la tempête »</h2>
+            <h2>« La vidéo #AuroraAlien a été filmée à bord du vaisseau »</h2>
           </div>
           <span class="crise-tampon faux">Faux</span>
           <button class="dossier-fermer" type="button" popovertarget="dossier-2" popovertargetaction="hide" aria-label="Fermer">✕</button>
@@ -167,57 +142,38 @@
 
         <section>
           <h3>Démenti officiel</h3>
-          <p class="crise-heure mono">Publié le <time datetime="2026-12-04T08:30Z">04/12/2026 à 08:30 UTC</time> · Réf. CCA-COM-001</p>
-          <p>L'Odyssey IV n'a pas été détruit. Le vaisseau est conçu pour résister aux tempêtes solaires. Pendant l'événement, l'équipage s'est abrité dans la zone protégée du vaisseau, comme le prévoient les procédures. Tous les systèmes principaux fonctionnent normalement.</p>
-        </section>
-
-        <section>
-          <h3>Les preuves</h3>
-          <ul class="crise-preuves">
-            <li>
-              <h4>Rapports officiels de la mission</h4>
-              <p>Le bilan technique des systèmes du vaisseau après la tempête.</p>
-              <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T07:45Z">04/12/2026 à 07:45 UTC</time></p>
-              <a class="crise-lien" href="../missions/missions.html">Voir les rapports →</a>
-            </li>
-            <li>
-              <h4>Suivi des sorties dans l'espace (EVA)</h4>
-              <p>La position du vaisseau et des astronautes, mise à jour après la tempête.</p>
-              <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T07:00Z">04/12/2026 à 07:00 UTC</time></p>
-              <a class="crise-lien" href="../carte-de-suivi/carte.html">Voir la carte de suivi →</a>
-            </li>
-          </ul>
+          <p class="crise-heure mono">Publié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time> · Communiqué officiel du CCA</p>
+          <p>« La vidéo qui circule sous le hashtag #AuroraAlien est un deepfake. Elle a été générée artificiellement et ne correspond à aucune image officielle des caméras du vaisseau. Les analyses techniques en cours confirment sa falsification. »</p>
         </section>
 
         <section>
           <h3>Vidéo de l'équipage</h3>
-          <p class="crise-heure mono">Reçue le <time datetime="2026-12-04T08:45Z">04/12/2026 à 08:45 UTC</time></p>
+          <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
           <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
             <source src="../assets/video/message-equipage.mp4" type="video/mp4">
             Votre navigateur ne peut pas lire cette vidéo.
           </video>
-          <p><strong>Spc. T. Wong :</strong> « Ici Wong, ingénieure de bord. Le blindage a parfaitement joué son rôle. La propulsion, l'énergie et le support vie fonctionnent normalement. »</p>
+          <p><strong>Spc. N. Davis :</strong> « Ici Davis, responsable des communications. C'est moi qui envoie toutes les images du vaisseau vers la Terre. La vidéo #AuroraAlien ne vient pas de nos caméras. »</p>
         </section>
 
         <section>
           <h3>Questions fréquentes</h3>
           <details class="crise-question">
-            <summary>Le vaisseau a-t-il subi des dégâts ?</summary>
-            <p>Aucun dégât n'a été constaté sur les systèmes principaux. Des contrôles complémentaires sont en cours, comme après chaque tempête.</p>
+            <summary>Qu'est-ce qu'un deepfake ?</summary>
+            <p>C'est une fausse vidéo fabriquée par un ordinateur, souvent à l'aide d'une intelligence artificielle. Elle peut sembler très réaliste alors qu'elle n'a jamais été filmée.</p>
           </details>
           <details class="crise-question">
-            <summary>Une autre tempête peut-elle arriver ?</summary>
-            <p>Oui, c'est possible. Le vaisseau et l'équipage sont préparés à ce type d'événement.</p>
+            <summary>Que faire si je vois cette vidéo ?</summary>
+            <p>Ne la partagez pas. Signalez-la à la plateforme sur laquelle vous l'avez vue, et renvoyez vers cette page.</p>
           </details>
         </section>
       </div>
 
-      <!-- ===== Dossier 3 ===== -->
       <div class="crise-dossier" id="dossier-3" popover>
         <header class="dossier-entete">
           <div>
             <p class="mono dossier-org">CCA · DOSSIER DE VÉRIFICATION N°3</p>
-            <h2>« Les photos de Kepler-452c sont fausses »</h2>
+            <h2>« Les capteurs ont détecté une anomalie à bord »</h2>
           </div>
           <span class="crise-tampon faux">Faux</span>
           <button class="dossier-fermer" type="button" popovertarget="dossier-3" popovertargetaction="hide" aria-label="Fermer">✕</button>
@@ -225,51 +181,38 @@
 
         <section>
           <h3>Démenti officiel</h3>
-          <p class="crise-heure mono">Publié le <time datetime="2026-12-04T08:30Z">04/12/2026 à 08:30 UTC</time> · Réf. CCA-COM-001</p>
-          <p>Les images de Kepler-452c publiées par le Centre de Contrôle Aurora sont authentiques. Elles ont été prises par l'équipage de l'Odyssey IV et transmises directement au CCA. Aucune image n'est modifiée avant sa publication.</p>
-        </section>
-
-        <section>
-          <h3>Les preuves</h3>
-          <ul class="crise-preuves">
-            <li>
-              <h4>Premières images de Kepler-452c</h4>
-              <p>Les photos originales, avec leurs informations techniques (date, appareil, distance).</p>
-              <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T07:35Z">04/12/2026 à 07:35 UTC</time></p>
-              <a class="crise-lien" href="../galerie/galerie.html">Voir la galerie →</a>
-            </li>
-          </ul>
+          <p class="crise-heure mono">Publié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time> · Communiqué officiel du CCA</p>
+          <p>« Aucune donnée de télémétrie, aucun capteur et aucun enregistrement ne signale une anomalie biologique ou technique à bord. Les systèmes de survie fonctionnent dans les paramètres nominaux. »</p>
         </section>
 
         <section>
           <h3>Vidéo de l'équipage</h3>
-          <p class="crise-heure mono">Reçue le <time datetime="2026-12-04T08:45Z">04/12/2026 à 08:45 UTC</time></p>
+          <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
           <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
             <source src="../assets/video/message-equipage.mp4" type="video/mp4">
             Votre navigateur ne peut pas lire cette vidéo.
           </video>
-          <p><strong>Dr. S. Patel :</strong> « Ici le Dr. Patel. Je confirme que les images de Kepler-452c ont été prises depuis le vaisseau, avec nos propres instruments. Elles sont envoyées telles quelles au Centre de Contrôle. »</p>
+          <p><strong>Spc. T. Wong :</strong> « Ici Wong, ingénieure de bord. Je surveille tous les capteurs du vaisseau. Aucune alarme, aucune anomalie. Le support vie, l'énergie et la propulsion fonctionnent normalement. »</p>
         </section>
 
         <section>
           <h3>Questions fréquentes</h3>
           <details class="crise-question">
-            <summary>Pourquoi certaines photos ressemblent-elles à des images de synthèse ?</summary>
-            <p>Les couleurs et la lumière d'une autre planète sont très différentes de ce que l'on connaît sur Terre. Cela peut surprendre, mais les images ne sont pas retouchées.</p>
+            <summary>Que veut dire « paramètres nominaux » ?</summary>
+            <p>Cela veut dire que tout fonctionne normalement, exactement comme prévu.</p>
           </details>
           <details class="crise-question">
-            <summary>Où voir les photos originales ?</summary>
-            <p>Toutes les images sont disponibles dans la galerie du site, avec leurs informations techniques.</p>
+            <summary>Comment le CCA surveille-t-il le vaisseau ?</summary>
+            <p>Le vaisseau envoie en permanence ses données (température, air, énergie, santé de l'équipage) au Centre de Contrôle, qui les analyse.</p>
           </details>
         </section>
       </div>
 
-      <!-- ===== Dossier 4 ===== -->
       <div class="crise-dossier" id="dossier-4" popover>
         <header class="dossier-entete">
           <div>
             <p class="mono dossier-org">CCA · DOSSIER DE VÉRIFICATION N°4</p>
-            <h2>« Le contact avec le vaisseau a été coupé »</h2>
+            <h2>« Des journalistes se sont rendus chez les familles de l'équipage »</h2>
           </div>
           <span class="crise-tampon vrai">Vrai</span>
           <button class="dossier-fermer" type="button" popovertarget="dossier-4" popovertargetaction="hide" aria-label="Fermer">✕</button>
@@ -277,76 +220,38 @@
 
         <section>
           <h3>Communiqué officiel</h3>
-          <p class="crise-heure mono">Publié le <time datetime="2026-12-04T06:40Z">04/12/2026 à 06:40 UTC</time> · Réf. CCA-COM-000</p>
-          <p>Le Centre de Contrôle Aurora confirme une coupure de la liaison avec l'Odyssey IV pendant environ 6 heures, causée par une tempête solaire. La liaison a été rétablie. Le signal reste faible pour le moment et devrait revenir à la normale dans les prochains jours.</p>
-        </section>
-
-        <section>
-          <h3>Les preuves</h3>
-          <ul class="crise-preuves">
-            <li>
-              <h4>Rapports officiels de la mission</h4>
-              <p>Le rapport d'incident sur la coupure de liaison et sa résolution.</p>
-              <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T06:30Z">04/12/2026 à 06:30 UTC</time></p>
-              <a class="crise-lien" href="../missions/missions.html">Voir les rapports →</a>
-            </li>
-          </ul>
+          <p class="crise-heure mono">Publié le <time datetime="2079-12-04T03:31">04/12/2079 à 03:31</time> · Communiqué officiel du CCA</p>
+          <p>« Le CCA condamne avec la plus grande fermeté le harcèlement dont sont victimes les familles des membres d'équipage, sollicitées à leur domicile par des journalistes. Ces proches n'ont pas à subir les conséquences d'une désinformation et de harcèlement. Nous demandons aux médias de respecter leur vie privée et leur dignité, et nous nous réservons le droit d'engager toute action utile contre les auteurs de ces intrusions et de la diffusion de contenus falsifiés. »</p>
         </section>
 
         <section>
           <h3>Vidéo de l'équipage</h3>
-          <p class="crise-heure mono">Reçue le <time datetime="2026-12-04T08:45Z">04/12/2026 à 08:45 UTC</time></p>
+          <p class="crise-heure mono">Reçue le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
           <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
             <source src="../assets/video/message-equipage.mp4" type="video/mp4">
             Votre navigateur ne peut pas lire cette vidéo.
           </video>
-          <p><strong>Spc. N. Davis :</strong> « Ici Davis, aux communications. Nous avons bien perdu la liaison pendant la tempête. Elle est revenue, un peu faible, mais nous recevons de nouveau la Terre. »</p>
+          <p><strong>Cdt. E. Ripley :</strong> « Ici la commandante Ripley. Nous savons que nos familles ont été sollicitées. Nous leur envoyons tout notre soutien, et nous demandons à chacun de les laisser en paix. »</p>
         </section>
 
         <section>
           <h3>Questions fréquentes</h3>
           <details class="crise-question">
-            <summary>Pourquoi le signal est-il encore faible ?</summary>
-            <p>Les effets de la tempête solaire diminuent peu à peu. Le signal redevient normal au fil des heures.</p>
+            <summary>Je suis journaliste, qui dois-je contacter ?</summary>
+            <p>Uniquement la cellule de communication du CCA : <a href="mailto:contact@aurora.space">contact@aurora.space</a>. Ne contactez pas les familles.</p>
           </details>
           <details class="crise-question">
-            <summary>La coupure peut-elle recommencer ?</summary>
-            <p>C'est possible en cas de nouvelle tempête solaire. Nous informerons le public sur cette page.</p>
+            <summary>Les familles vont-elles s'exprimer ?</summary>
+            <p>Les familles ne feront pas de déclaration. Toute information sur la mission passe par le CCA.</p>
           </details>
         </section>
       </div>
 
     </section>
 
-    <section id="preuves" class="crise-bloc">
-      <h2>Les preuves</h2>
-      <p>Les documents qui permettent de vérifier nos informations.</p>
-
-      <ul class="crise-preuves">
-        <li>
-          <h3>Rapports officiels de la mission</h3>
-          <p>Tous les rapports envoyés par le vaisseau, avec leur date et leur statut.</p>
-          <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T08:00Z">04/12/2026 à 08:00 UTC</time></p>
-          <a class="crise-lien" href="../missions/missions.html">Consulter les rapports →</a>
-        </li>
-        <li>
-          <h3>Premières images de Kepler-452c</h3>
-          <p>Les photos originales prises par l'équipage, avec leurs informations techniques.</p>
-          <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T07:35Z">04/12/2026 à 07:35 UTC</time></p>
-          <a class="crise-lien" href="../galerie/galerie.html">Voir la galerie →</a>
-        </li>
-        <li>
-          <h3>Suivi des sorties dans l'espace (EVA)</h3>
-          <p>La carte qui montre la position des astronautes lors de leurs sorties.</p>
-          <p class="crise-heure mono">Ajouté le <time datetime="2026-12-04T07:00Z">04/12/2026 à 07:00 UTC</time></p>
-          <a class="crise-lien" href="../carte-de-suivi/carte.html">Voir la carte de suivi →</a>
-        </li>
-      </ul>
-    </section>
-
     <section id="video" class="crise-bloc">
       <h2>Message vidéo de l'équipage</h2>
-      <p class="crise-heure mono">Reçu le <time datetime="2026-12-04T08:45Z">04/12/2026 à 08:45 UTC</time></p>
+      <p class="crise-heure mono">Reçu le <time datetime="2079-12-04T05:10">04/12/2079 à 05:10</time></p>
 
       <video class="crise-video" controls preload="none" poster="../assets/images/planet/planet_1.png">
         <source src="../assets/video/message-equipage.mp4" type="video/mp4">
@@ -355,27 +260,26 @@
 
       <details class="crise-transcription">
         <summary>Lire la transcription</summary>
-        <p><strong>Cdt. E. Ripley :</strong> « Ici la commandante Ripley, à bord de l'Odyssey IV. Nous avons traversé une tempête solaire et perdu le contact avec la Terre pendant quelques heures. Tout l'équipage va bien. Le vaisseau fonctionne normalement et la mission continue. Merci pour vos messages. »</p>
+        <p><strong>Cdt. E. Ripley :</strong> « Ici la commandante Ripley, à bord de l'Odyssey IV. Nous avons appris qu'une vidéo circule à notre sujet. Elle est fausse. Nous sommes six à bord, tous en bonne santé, et rien d'anormal ne s'est produit dans le vaisseau. La mission continue. Merci de vous fier uniquement aux informations du Centre de Contrôle Aurora. »</p>
       </details>
     </section>
-
 
     <section id="faq" class="crise-bloc">
       <h2>Questions fréquentes</h2>
 
       <details class="crise-question">
-        <summary>Qu'est-ce qu'une tempête solaire ?</summary>
-        <p>C'est une forte éruption du Soleil qui envoie des particules dans l'espace. Elle peut brouiller les communications radio, mais le vaisseau est conçu pour y résister.</p>
+        <summary>Y a-t-il une forme de vie extraterrestre à bord ?</summary>
+        <p>Non. Aucune forme de vie n'a été détectée, et surtout pas à l'intérieur du vaisseau.</p>
       </details>
 
       <details class="crise-question">
-        <summary>Pourquoi le CCA n'a-t-il rien dit pendant la coupure ?</summary>
-        <p>Nous ne publions que des informations vérifiées. Tant que le contact n'était pas rétabli, nous ne pouvions rien confirmer. Notre premier message a été publié dès le retour de la liaison.</p>
+        <summary>La vidéo #AuroraAlien est-elle vraie ?</summary>
+        <p>Non. C'est un deepfake : une vidéo générée artificiellement, qui ne vient d'aucune caméra du vaisseau.</p>
       </details>
 
       <details class="crise-question">
         <summary>L'équipage est-il en danger ?</summary>
-        <p>Non. Les six astronautes sont en bonne santé et le vaisseau est opérationnel.</p>
+        <p>Non. Les six membres d'équipage sont à bord, en bonne santé, et les systèmes de survie fonctionnent normalement.</p>
       </details>
 
       <details class="crise-question">
@@ -385,7 +289,7 @@
 
       <details class="crise-question">
         <summary>Je suis journaliste, qui contacter ?</summary>
-        <p>Écrivez à notre cellule de communication : <a href="mailto:contact@aurora.space">contact@aurora.space</a>.</p>
+        <p>Écrivez à notre cellule de communication : <a href="mailto:contact@aurora.space">contact@aurora.space</a>. Merci de ne pas solliciter les familles de l'équipage.</p>
       </details>
     </section>
 
@@ -396,6 +300,6 @@
     <p>Mission fictive réalisée dans le cadre du hackathon AURORA 2026 (réseau des départements MMI de France).</p>
   </footer>
 
-  <script src="../js/header-loader.js?v=6"></script>
+  <script src="../js/header-loader.js?v=7"></script>
 </body>
 </html>
