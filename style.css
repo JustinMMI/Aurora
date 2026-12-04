@@ -398,7 +398,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   --veille: var(--primary);
   display: flex; align-items: center; justify-content: center; gap: 1.1rem; flex-wrap: nowrap;
   padding: .9rem clamp(1rem, 4vw, 3rem); min-height: 8.6rem;
-  font-size: 1.15rem; color: var(--text);
+  font-size: 1.25rem; color: var(--text);
   background: rgba(0, 11, 65, .9); border-bottom: 1px solid var(--line);
   transition: background .3s;
 }
@@ -412,9 +412,9 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 }
 .veille-bandeau[data-etat="stable"] { --veille: var(--ok); }
 .veille-bandeau .veille-pulse { width: 13px; height: 13px; }
-.vb-label { font-size: 1rem; color: var(--muted); }
+.vb-label { font-size: 1.1rem; color: var(--muted); }
 .vb-statut {
-  flex-shrink: 1; min-width: 0; font-size: clamp(1.8rem, 3.5vw, 3rem);
+  flex-shrink: 1; min-width: 0; font-size: clamp(2rem, 2.8vw, 2.5rem);
   font-weight: 700; line-height: 1.05; text-align: center; white-space: normal; color: var(--veille);
 }
 .veille-bandeau > .vb-titre { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 36ch; }
@@ -426,5 +426,5 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 @media (max-width: 560px) {
   .veille-bandeau { justify-content: flex-start; flex-wrap: wrap; gap: .6rem; padding: .7rem 1rem; }
   .vb-label { display: none; }
-  .vb-statut { font-size: clamp(1.35rem, 5vw, 1.8rem); flex-basis: 100%; order: -1; text-align: left; }
+  .vb-statut { font-size: clamp(1.5rem, 5vw, 2rem); flex-basis: 100%; order: -1; text-align: left; }
 }
