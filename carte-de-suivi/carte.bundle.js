@@ -1066,8 +1066,8 @@
         let selectedPosition = null;
         let highlightedTile = null;
         let highlightTimeout = null;
-        let unlocked = false;
-        let accessCode = "";
+        let accessCode = window.sessionStorage.getItem("cca-code") || "";
+        let unlocked = accessCode !== "";
         for (const hex of hexes) {
           const identifier = key(hex.q, hex.r);
           const mainPolygon = makePolygon(hex);
@@ -1223,6 +1223,7 @@
               await post("verifier");
               unlocked = true;
             }
+            window.sessionStorage.setItem("cca-code", accessCode);
             accessDialog.close();
             openAdminDialog();
           } catch (error) {
@@ -1418,6 +1419,12 @@
           } finally {
             submitButton.disabled = false;
           }
+        });
+        window.addEventListener("cca:auth-changed", (event) => {
+          accessCode = event.detail?.code || "";
+          unlocked = accessCode !== "";
+          if (!unlocked && adminDialog.open) adminDialog.close();
+          render();
         });
         load();
         window.setInterval(load, 15e3);

@@ -690,6 +690,7 @@ document.querySelectorAll(".doc-dialog").forEach((d) => d.addEventListener("clic
 })();
 
 majVerrou();
+window.addEventListener("cca:auth-changed", () => majVerrou());
 // missions.html#INC-0010 : ouvre directement la fiche du rapport
 // (aussi quand on clique sur le bandeau « Dernière alerte » depuis cette page)
 const ouvrirDepuisAdresse = () => {

@@ -275,6 +275,20 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .hide-sm { display: none; }
   .hud { position: static; margin-top: 2rem; }
 }
+@media (min-width: 721px) and (max-width: 1180px) {
+  .nav { padding-inline: 1rem; }
+  .menu { gap: .85rem; font-size: 1rem; }
+  .logo { font-size: 1.15rem; }
+  .logo small { font-size: .68rem; }
+  .admin-auth { padding: .45rem .7rem; font-size: .9rem; white-space: nowrap; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .burger { display: block; }
+  .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 1.2rem; background: rgba(0, 11, 65, .96); padding: 1.5rem; border-bottom: 1px solid var(--line); transform: translateY(-10px); opacity: 0; pointer-events: none; transition: .25s; }
+  .menu.open { transform: none; opacity: 1; pointer-events: auto; }
+}
+.menu .admin-auth { font: 600 .78rem "JetBrains Mono", monospace; letter-spacing: .03em; white-space: nowrap; }
+.menu .admin-auth:hover { color: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
@@ -428,3 +442,27 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .vb-label { display: none; }
   .vb-statut { font-size: clamp(1.5rem, 5vw, 2rem); flex-basis: 100%; order: -1; text-align: left; }
 }
+
+/* Dialogues d’administration partagés : même feuille officielle que les panneaux de rapports. */
+.shared-auth-dialog {
+  width: min(440px, 94vw); max-height: 92vh; margin: auto; padding: 0;
+  border: 0; background: transparent; color: var(--text);
+}
+.shared-auth-dialog::backdrop { background: rgba(0, 6, 35, .82); backdrop-filter: blur(4px); }
+.shared-auth-card {
+  position: relative; display: grid; gap: 1rem; padding: clamp(1.35rem, 4vw, 2rem);
+  border-top: 6px solid var(--primary); border-radius: 6px; background: #fbf6e6;
+  color: #000b41; box-shadow: 0 30px 80px rgba(0,0,0,.5); font-size: 1rem;
+}
+.shared-auth-head { align-items: flex-start; }
+.shared-auth-head h2 { margin: 0; padding-right: 1rem; font-size: 1.8rem; line-height: 1.1; }
+.shared-auth-copy { margin: 0; color: #4b4f7a; line-height: 1.55; }
+.shared-auth-card .champ { display: flex; flex-direction: column; gap: .4rem; color: #4b4f7a; font: 600 .68rem "JetBrains Mono", monospace; letter-spacing: .05em; text-transform: uppercase; }
+.shared-auth-card input { width: 100%; padding: .65rem .8rem; border: 1px solid #d5cdb3; border-radius: 6px; background: #fff; color: #000b41; font: 400 1rem "Actor", sans-serif; letter-spacing: 0; text-transform: none; }
+.shared-auth-card input:focus { outline: 2px solid #000b41; outline-offset: -1px; }
+.shared-auth-message { min-height: 1.2em; margin: 0; color: #6b6f8f; font: .7rem "JetBrains Mono", monospace; }
+.shared-auth-message.is-error { color: #c0262d; }
+.shared-auth-card footer { display: flex; justify-content: flex-end; gap: .65rem; flex-wrap: wrap; }
+.shared-auth-card [data-auth-submit]:disabled { opacity: .6; cursor: wait; }
+
+.nav .shared-auth-dialog { position: fixed; }

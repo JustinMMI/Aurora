@@ -13,3 +13,6 @@ Site de la cellule Les Crackathons. Le journal des missions est servi par `missi
 Pour le développement local, le `config.php` ignoré du dépôt est déjà configuré pour la base WAMP `aurora`. Ouvrir le site avec WAMP (`http://localhost/Aurora/`) : Live Server ne peut pas exécuter PHP ni joindre l’API.
 
 `database.sql` n’est pas à réimporter après chaque déploiement. Les nouveaux rapports, changements de statut et suppressions sont enregistrés directement par l’API PHP.
+# Page découverte NOVA
+
+La page `decouverte/decouverte.html` utilise l’API `decouverte/api.php`. Après avoir déployé le code, importer une fois `decouverte/migration.sql` dans la base Aurora. Les annonces se créent comme brouillons dans le panneau de la page ; la validation des termes interdits est appliquée côté serveur à la publication.

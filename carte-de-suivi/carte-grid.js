@@ -75,8 +75,8 @@ if (mainMap && adminMap) {
   let selectedPosition = null;
   let highlightedTile = null;
   let highlightTimeout = null;
-  let unlocked = false;
-  let accessCode = '';
+  let accessCode = window.sessionStorage.getItem('cca-code') || '';
+  let unlocked = accessCode !== '';
 
   function defaultState() {
     return {
@@ -733,6 +733,7 @@ if (mainMap && adminMap) {
         await post('verifier');
         unlocked = true;
       }
+      window.sessionStorage.setItem('cca-code', accessCode);
       accessDialog.close();
       openAdminDialog();
     } catch (error) {
@@ -942,6 +943,13 @@ if (mainMap && adminMap) {
     } finally {
       submitButton.disabled = false;
     }
+  });
+
+  window.addEventListener('cca:auth-changed', (event) => {
+    accessCode = event.detail?.code || '';
+    unlocked = accessCode !== '';
+    if (!unlocked && adminDialog.open) adminDialog.close();
+    render();
   });
 
   load();

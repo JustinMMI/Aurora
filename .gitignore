@@ -404,4 +404,5 @@ FodyWeavers.xsd
 /config.php
 *.sql
 !/carte-de-suivi/migration.sql
+!/decouverte/migration.sql
 !/missions/alert-banner.sql

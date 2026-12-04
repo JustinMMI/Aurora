@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Découverte NOVA — Centre de Contrôle Aurora</title>
+  <meta name="description" content="Dossier scientifique et mises à jour de la découverte du secteur 7.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../style.css?v=veille11"><link rel="stylesheet" href="decouverte.css?v=4"><link rel="stylesheet" href="disposition.css?v=2"><link rel="stylesheet" href="da-aurora.css?v=3"><link rel="stylesheet" href="faq-admin.css?v=3">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+  <style>
+    .specimen-art {
+      justify-self: center;
+      transform: none;
+      z-index: 3;
+    }
+
+    .specimen-art .crystal-3d {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 300px;
+      min-height: 0;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .specimen-art .crystal-3d canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .question-card:after {
+      width: clamp(180px, 22vw, 360px);
+      z-index: 1;
+    }
+
+    .q-left-top:after,
+    .q-left-bottom:after {
+      left: 100%;
+    }
+
+    .q-right-top:after,
+    .q-right-bottom:after {
+      right: 100%;
+    }
+
+    @media (max-width: 760px) {
+      .question-card:after {
+        display: none;
+      }
+    }
+  </style>
+  <style>
+    .crystal-glow,
+    .specimen-art > svg {
+      animation-duration: 4.7s;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div data-site-header data-page="discovery" data-endpoint="../header.php"></div>
+  <main class="discovery">
+    <header class="discovery-hero">
+      <p class="mono eyebrow">// PROTOCOLE NOVA · OBSERVATION VÉRIFIÉE</p>
+      <span class="nova-state"><i></i> PROTOCOLE ACTIVÉ</span>
+      <h1>Une découverte <em>sans précédent.</em></h1>
+      <p class="hero-copy">Dans le secteur 7, Laurent et Wong ont observé une structure cristalline bioluminescente. Les premières mesures ouvrent un nouveau chapitre scientifique.</p>
+      <a class="scroll-cue mono" href="#observations">EXAMINER LES OBSERVATIONS ↓</a>
+      <div class="crystal-stage" aria-label="Illustration d’une structure cristalline">
+        <div class="crystal-aura"></div>
+        <svg class="crystal-art" style="display:none!important" viewBox="0 0 360 460" role="img" aria-label="Illustration lumineuse d’un cristal">
+          <defs>
+            <linearGradient id="facetA" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#e8ffff"/>
+              <stop offset=".45" stop-color="#72f7ed"/>
+              <stop offset="1" stop-color="#587bff"/>
+            </linearGradient>
+            <linearGradient id="facetB" x1="0" y1="0" x2="0.8" y2="1">
+              <stop stop-color="#85fff4"/>
+              <stop offset="1" stop-color="#9b84ff"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="8" result="b"/>
+              <feMerge>
+                <feMergeNode in="b"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <g class="crystal-glow" filter="url(#glow)">
+            <path d="M177 22 266 103 300 285 220 420 100 380 55 210 103 90Z" fill="#77f9ed" opacity=".14"/>
+            <path d="m177 22 89 81-48 54-115-67Z" fill="url(#facetA)"/>
+            <path d="m103 90 115 67-71 89-92-36Z" fill="url(#facetB)"/>
+            <path d="m266 103 34 182-82-38-71-101Z" fill="#9dfcf1" opacity=".75"/>
+            <path d="m55 210 92 36-47 134Z" fill="#699aff" opacity=".85"/>
+            <path d="m147 246 71-89 82 128-80 135Z" fill="url(#facetA)" opacity=".8"/>
+            <path d="m100 380 47-134 73 174Z" fill="#877bff" opacity=".72"/>
+            <path d="M177 22 103 90 55 210 100 380 220 420 300 285 266 103Z" fill="none" stroke="#d7fffb" stroke-width="2" opacity=".9"/>
+          </g>
+        </svg>
+        <button class="crystal-caption crystal-admin-button mono" id="admin-open" type="button">PANNEAU ADMIN</button>
+      </div>
+    </header>
+
+    <section class="observations" id="observations">
+      <div class="specimen" aria-label="Questions sur la structure">
+        <div class="faq-orbit faq-left" id="faq-left"></div>
+        <div class="specimen-art"><div class="specimen-glow"></div><div class="planet-3d crystal-3d" id="planet3d" aria-label="Modèle 3D de la structure cristalline" style="position:relative;z-index:3;width:100%;height:100%;min-height:430px;pointer-events:auto"></div><span class="mono specimen-caption">STRUCTURE · SECTEUR 7</span></div>
+        <div class="faq-orbit faq-right" id="faq-right"></div>
+      </div>
+      <div class="science-strip"><span class="mono">MESURE 01</span><strong>3,2 <small>m</small></strong><span>hauteur observée</span><i></i><span class="mono">CYCLE LUMINEUX</span><strong>4,7 <small>s</small></strong><span>période mesurée</span><i></i><span class="mono">CHAMP E.M.</span><strong>Détecté</strong><span>faible, mesurable</span></div>
+    </section>
+
+    <section class="discovery-feed" aria-labelledby="feed-title">
+      <header>
+        <p class="mono eyebrow">02 / JOURNAL SCIENTIFIQUE</p>
+        <h2 id="feed-title">Mises à jour de la mission</h2>
+        <p>Communications vérifiées du Centre de Contrôle Aurora.</p>
+      </header>
+      <div id="updates" class="updates">
+        <p class="feed-loading mono">Connexion au journal…</p>
+      </div>
+    </section>
+    <section class="admin-entry"><dialog class="doc-dialog discovery-admin-dialog" id="admin-dialog" aria-labelledby="admin-title"><div id="admin-panel" class="doc discovery-admin-document">
+      <div class="doc-head admin-header"><div><p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · ACCÈS RESTREINT</p><h2 id="admin-title">Administration découverte</h2></div><button id="admin-close" type="button" class="doc-fermer" aria-label="Fermer">✕</button></div>
+      <div class="recommended"><b class="mono">MOTS RECOMMANDÉS</b><div id="recommended-words"></div></div>
+      <section class="faq-admin"><h3>Gérer la FAQ</h3><form id="faq-form"><input type="hidden" name="id"><label>Question<input name="question" maxlength="220" required></label><label>Réponse<textarea name="answer" rows="3" maxlength="3000" required></textarea></label><label>Ordre d’affichage<input type="number" name="sort_order" min="0" max="9999" value="10" required></label><div class="form-actions"><button type="submit">Enregistrer la FAQ</button><button type="button" id="faq-cancel" hidden>Annuler la modification</button></div></form><p id="faq-message" class="admin-message" role="status"></p><div id="faq-admin-list"></div></section>
+      <form id="update-form"><h3>Créer une mise à jour</h3><label>Catégorie<select name="category"><option>Observation</option><option>Mesure</option><option>Communication officielle</option><option>Protocole NOVA</option></select></label><label>Titre<input name="title" required maxlength="180"></label><label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label><p class="admin-message" id="admin-message" role="status"></p><div class="form-actions"><button type="button" id="save-draft">Enregistrer comme brouillon</button><button type="submit">Publier la mise à jour</button></div></form>
+      <div class="drafts"><h3>Brouillons</h3><div id="draft-list"></div></div>
+    </div></dialog></section>
+  </main>
+  <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Dossier de découverte · Secteur 7</p></footer>
+  <script src="../js/header-loader.js?v=5"></script>
+  <script src="decouverte.js?v=3"></script>
+  <script type="module" src="cristal.js?v=10"></script>
+</body>
+</html>

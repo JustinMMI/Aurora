@@ -17,6 +17,65 @@ function bindMenu(header) {
   menu.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => closeMenu(header));
   });
+  bindAdminAuth(header);
+}
+
+function bindAdminAuth(header) {
+  const button = header.querySelector("[data-admin-auth]");
+  const dialog = header.querySelector("[data-auth-dialog]");
+  const form = header.querySelector("[data-auth-form]");
+  const message = header.querySelector("[data-auth-message]");
+  const codeInput = header.querySelector("#shared-auth-code");
+  const submit = header.querySelector("[data-auth-submit]");
+  const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+  const localMode = localHosts.has(window.location.hostname.toLowerCase().replace(/^\[|\]$/g, ""));
+  const codeKey = "cca-code";
+  const refresh = () => {
+    button.textContent = sessionStorage.getItem(codeKey) ? "Cellule connectée · Quitter" : "Accès cellule";
+    button.setAttribute("aria-label", sessionStorage.getItem(codeKey) ? "Déconnecter l’accès cellule" : "Se connecter aux panneaux administratifs");
+  };
+  const openLogin = () => {
+    form.reset();message.textContent=localMode?"Mode local : utilise le code local de développement.":"";message.classList.remove("is-error");dialog.showModal();codeInput.focus();
+  };
+  refresh();
+  button.addEventListener("click", () => {
+    if (sessionStorage.getItem(codeKey)) {
+      sessionStorage.removeItem(codeKey);
+      sessionStorage.removeItem("nova-access");
+      refresh();
+      window.dispatchEvent(new CustomEvent("cca:auth-changed", { detail: { code: "" } }));
+      return;
+    }
+    openLogin();
+  });
+  window.addEventListener("cca:request-auth", openLogin);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const code=codeInput.value.trim();if(!code)return;
+    submit.disabled=true;message.textContent="Vérification du code…";message.classList.remove("is-error");
+    try {
+      if(localMode&&code==="local"){
+        sessionStorage.setItem(codeKey,code);refresh();dialog.close();
+        window.dispatchEvent(new CustomEvent("cca:auth-changed",{detail:{code}}));return;
+      }
+      const response = await fetch(`${header.dataset.authEndpoint || "../auth.php"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: new URLSearchParams({ code: code.trim() }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Code d’accès incorrect.");
+      sessionStorage.setItem(codeKey, code.trim());
+      refresh();
+      dialog.close();
+      window.dispatchEvent(new CustomEvent("cca:auth-changed", { detail: { code: code.trim() } }));
+    } catch (error) {
+      message.textContent=error.message||"La vérification du code a échoué.";message.classList.add("is-error");codeInput.focus();
+    } finally { submit.disabled=false; }
+  });
+  header.querySelectorAll("[data-auth-close],[data-auth-cancel]").forEach(control=>control.addEventListener("click",()=>dialog.close()));
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
 }
 
 function configureHeader(header, page) {
@@ -25,9 +84,11 @@ function configureHeader(header, page) {
     gallery: { base: "../", current: "gallery" },
     reports: { base: "../", current: "reports" },
     tracking: { base: "../", current: "" },
+    discovery: { base: "../", current: "discovery" },
   };
   const route = routes[page];
   if (!route) throw new Error(`Unknown shared header page: ${page}`);
+  header.dataset.authEndpoint = `${route.base}auth.php`;
 
   const home = `${route.base}index.html`;
   const links = {
@@ -39,6 +100,7 @@ function configureHeader(header, page) {
     about: `${home}#a-propos`,
     reports: `${route.base}missions/missions.html`,
     eva: `${route.base}carte-de-suivi/carte.html`,
+    discovery: `${route.base}decouverte/decouverte.html`,
   };
   Object.entries(links).forEach(([key, href]) => {
     const link = header.querySelector(`[data-header-link="${key}"]`);
@@ -71,6 +133,7 @@ async function loadHeader(slot) {
     if (!header) throw new Error("Shared header response is invalid.");
 
     configureHeader(header, page);
+    slot.dataset.authEndpoint = header.dataset.authEndpoint;
     slot.replaceChildren(header);
     bindMenu(slot);
   } catch (error) {
