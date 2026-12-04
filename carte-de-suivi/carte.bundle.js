@@ -752,6 +752,11 @@
         }, postLocal = function(action, fields) {
           if (!unlocked || accessCode !== "local") throw new Error("Acc\xE8s cellule requis.");
           if (action === "verifier") return { ok: true };
+          if (action === "reset") {
+            state = defaultState();
+            saveLocalState();
+            return { ok: true };
+          }
           if (action === "route") {
             if (state.route.length || state.status !== "preparation") {
               throw new Error("Le parcours a d\xE9j\xE0 \xE9t\xE9 valid\xE9 et ne peut plus \xEAtre modifi\xE9.");
@@ -795,8 +800,7 @@
           throw new Error("Action locale inconnue.");
         }, updateCoordinates = function(q2, r) {
           const coordinates = displayCoordinates(q2, r);
-          const label = `COORD. X : ${coordinates.x} \xB7 Y : ${coordinates.y}`;
-          mapCoords.textContent = label;
+          mapCoordsValue.textContent = `X : ${coordinates.x} \xB7 Y : ${coordinates.y}`;
           editorCoords.textContent = `Tuile X : ${coordinates.x} \xB7 Y : ${coordinates.y}`;
         }, chooseTile = function(q2, r) {
           updateCoordinates(q2, r);
@@ -838,6 +842,7 @@
           load().then(() => {
             render();
             adminDialog.showModal();
+            status.setAttribute("aria-expanded", "true");
           });
         }, localDateTimeValue = function() {
           const date = /* @__PURE__ */ new Date();
@@ -874,14 +879,13 @@
         const mainMarkerLayer = document.querySelector("#marker-layer");
         const adminMarkerLayer = document.querySelector("#admin-marker-layer");
         const status = document.querySelector("#eva-status");
-        const mapCoords = document.querySelector("#map-coords");
+        const mapCoordsValue = document.querySelector("#map-coords-value");
         const editorCoords = document.querySelector("#editor-coords");
         const adminDialog = document.querySelector("#admin-dialog");
         const accessDialog = document.querySelector("#access-dialog");
         const accessForm = document.querySelector("#access-form");
         const accessInput = document.querySelector("#access-code");
         const accessMessage = document.querySelector("#access-message");
-        const unlockButton = document.querySelector("#unlock-btn");
         const routeEditor = document.querySelector("#route-editor");
         const positionEditor = document.querySelector("#position-editor");
         const routeMessage = document.querySelector("#route-message");
@@ -889,6 +893,11 @@
         const saveRouteButton = document.querySelector("#save-route");
         const savePositionOnlyButton = document.querySelector("#save-position-only");
         const showPositionFormButton = document.querySelector("#show-position-form");
+        const resetMissionButton = document.querySelector("#reset-mission");
+        const resetConfirmation = document.querySelector("#reset-confirmation");
+        const cancelResetButton = document.querySelector("#cancel-reset");
+        const confirmResetButton = document.querySelector("#confirm-reset");
+        const resetMessage = document.querySelector("#reset-message");
         const positionForm = document.querySelector("#position-form");
         const positionDate = document.querySelector("#position-date");
         const positionTime = document.querySelector("#position-time");
@@ -960,7 +969,7 @@
             chooseTile(Number(polygon.dataset.q), Number(polygon.dataset.r));
           }
         });
-        unlockButton.addEventListener("click", () => {
+        status.addEventListener("click", () => {
           if (unlocked) {
             openAdminDialog();
             return;
@@ -989,8 +998,6 @@
               unlocked = true;
             }
             accessDialog.close();
-            unlockButton.textContent = "Panneau d\u2019administration";
-            unlockButton.setAttribute("aria-expanded", "true");
             openAdminDialog();
           } catch (error) {
             accessCode = "";
@@ -1005,9 +1012,47 @@
         accessDialog.addEventListener("click", (event) => {
           if (event.target === accessDialog) accessDialog.close();
         });
+        adminDialog.addEventListener("close", () => {
+          status.setAttribute("aria-expanded", "false");
+        });
         document.querySelector("#close-admin-dialog").addEventListener("click", () => adminDialog.close());
         adminDialog.addEventListener("click", (event) => {
           if (event.target === adminDialog) adminDialog.close();
+        });
+        resetMissionButton.addEventListener("click", () => {
+          resetMessage.textContent = "";
+          resetMessage.classList.remove("err", "ok");
+          resetConfirmation.hidden = false;
+          confirmResetButton.focus();
+        });
+        cancelResetButton.addEventListener("click", () => {
+          resetConfirmation.hidden = true;
+          resetMissionButton.focus();
+        });
+        confirmResetButton.addEventListener("click", async () => {
+          confirmResetButton.disabled = true;
+          cancelResetButton.disabled = true;
+          resetMessage.textContent = "R\xE9initialisation de la mission\u2026";
+          resetMessage.classList.remove("err", "ok");
+          try {
+            await post("reset");
+            draftRoute = [];
+            selectedPosition = null;
+            positionForm.reset();
+            positionForm.hidden = true;
+            routeMessage.textContent = "";
+            positionMessage.textContent = "";
+            resetConfirmation.hidden = true;
+            await load();
+            resetMessage.textContent = "Mission r\xE9initialis\xE9e.";
+            resetMessage.classList.add("ok");
+          } catch (error) {
+            resetMessage.textContent = error.message || "Impossible de r\xE9initialiser la mission.";
+            resetMessage.classList.add("err");
+          } finally {
+            confirmResetButton.disabled = false;
+            cancelResetButton.disabled = false;
+          }
         });
         saveRouteButton.addEventListener("click", async () => {
           saveRouteButton.disabled = true;

@@ -36,6 +36,14 @@ if (!is_local_code($submittedCode)&&(!is_string($hash)||!password_verify($submit
 if ($action==='verifier') json_out(['ok'=>true]);
 function coord(string $name): int { $v=filter_var($_POST[$name]??null,FILTER_VALIDATE_INT); if ($v===false||$v < -100||$v>100) json_out(['erreur'=>'Coordonnées X/Y invalides.'],400); return $v; }
 try {
+    if ($action==='reset') {
+        $db->beginTransaction();
+        $db->exec('DELETE FROM eva_events');
+        $db->exec('DELETE FROM eva_route');
+        $db->exec("UPDATE eva_state SET status='preparation', started_at=NULL, finished_at=NULL, position_q=NULL, position_r=NULL WHERE id=1");
+        $db->commit();
+        json_out(['ok'=>true]);
+    }
     if ($action==='route') {
         $route=json_decode((string)($_POST['route']??''),true);
         if (!is_array($route)||count($route)===0||count($route)>144) json_out(['erreur'=>'Tracé invalide (1 à 144 tuiles).'],400);

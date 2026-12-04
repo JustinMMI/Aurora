@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi EVA — Aurora</title>
   <link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css?v=veille9">
-  <link rel="stylesheet" href="carte.css?v=7">
+  <link rel="stylesheet" href="carte.css?v=11">
   <link rel="stylesheet" href="../missions/rapports.css?v=1">
 </head>
 <body>
@@ -14,20 +14,19 @@
     <a class="eva-back mono" href="../index.html">← Retour</a>
     <header class="eva-heading">
       <div><p class="mono eva-kicker">// AURORA · ACTIVITÉ EXTRAVÉHICULAIRE</p><h1>Suivi EVA</h1><p>Laurent &amp; Wong · Vallée d’Aurelia · Secteur 7</p></div>
-      <div class="eva-status" id="eva-status"><i></i><span>Chargement</span></div>
+      <button class="eva-status" id="eva-status" type="button" aria-label="Ouvrir le panneau d’administration" aria-haspopup="dialog" aria-expanded="false"><i aria-hidden="true"></i><span>Chargement</span></button>
     </header>
-    <section class="eva-map-panel" aria-label="Carte interactive du secteur 7">
-      <div class="eva-map-top mono"><span>SECTEUR 7 / CARTE TACTIQUE</span><span id="map-coords">COORD. X / Y —</span></div>
-      <svg id="eva-map" viewBox="0 0 960 800" role="img" aria-label="Carte du monde interactive pour le suivi EVA">
-        <image class="map-background" href="../assets/images/carte.png" x="0" y="0" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
-        <g class="map-tint" aria-hidden="true"><rect width="960" height="800"/></g>
-        <g id="route-layer"></g><g id="hex-layer"></g><g id="marker-layer"></g>
-      </svg>
-      <aside class="eva-admin" id="eva-admin" aria-label="Contrôles de l’activité extravéhiculaire">
-        <button id="unlock-btn" class="lien-verrou mono" type="button" aria-expanded="false" aria-controls="admin-dialog">Accès cellule</button>
-      </aside>
-    </section>
-    <section class="eva-feed"><header><p class="mono eva-kicker">// JOURNAL DE MISSION</p><h2>Dernières mises à jour</h2></header><ol id="eva-feed-list"></ol><p id="feed-empty" class="mono">Aucune mise à jour pour le moment.</p></section>
+    <div class="eva-overview">
+      <section class="eva-map-panel" aria-label="Carte interactive du secteur 7">
+        <div class="eva-map-top mono"><span>SECTEUR 7 / CARTE TACTIQUE</span><span id="map-coords"><span class="map-coords-label">COORD. </span><span id="map-coords-value">X / Y —</span></span></div>
+        <svg id="eva-map" viewBox="0 0 960 800" role="img" aria-label="Carte du monde interactive pour le suivi EVA">
+          <image class="map-background" href="../assets/images/carte.png" x="0" y="0" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
+          <g class="map-tint" aria-hidden="true"><rect width="960" height="800"/></g>
+          <g id="route-layer"></g><g id="hex-layer"></g><g id="marker-layer"></g>
+        </svg>
+      </section>
+      <section class="eva-feed"><header><p class="mono eva-kicker">// JOURNAL DE MISSION</p><h2>Dernières mises à jour</h2></header><ol id="eva-feed-list"></ol><p id="feed-empty" class="mono">Aucune mise à jour pour le moment.</p></section>
+    </div>
   </main>
   <dialog class="doc-dialog eva-admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
     <article class="doc eva-admin-document">
@@ -85,6 +84,19 @@
           </footer>
         </form>
       </section>
+      <section class="doc-admin eva-reset" id="reset-editor">
+        <h3 class="mono">RÉINITIALISER LA MISSION</h3>
+        <p class="code-texte">Efface le parcours, la position et toutes les mises à jour de la mission.</p>
+        <button id="reset-mission" class="btn btn-ghost btn-reset" type="button">Réinitialiser la mission</button>
+        <p id="reset-message" class="form-msg mono" role="status" aria-live="polite"></p>
+        <div id="reset-confirmation" class="eva-reset-confirmation" hidden>
+          <p class="code-texte">Cette action est définitive. Confirmez-vous la réinitialisation ?</p>
+          <footer class="doc-actions">
+            <button id="cancel-reset" class="btn btn-ghost" type="button">Annuler</button>
+            <button id="confirm-reset" class="btn btn-reset" type="button">Confirmer</button>
+          </footer>
+        </div>
+      </section>
     </article>
   </dialog>
   <dialog class="doc-dialog dialog-code" id="access-dialog" aria-labelledby="access-title" aria-describedby="access-description">
@@ -106,7 +118,7 @@
   </dialog>
   <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Mission fictive — Odyssey IV</p></footer>
   <script src="../js/header-loader.js?v=3"></script>
-  <script src="carte.bundle.js?v=6"></script>
+  <script src="carte.bundle.js?v=9"></script>
   <script src="../js/veille.js?v=10" data-api="../missions/rapports.php" data-rapports="../missions/missions.html"></script>
 </body>
 </html>
