@@ -148,6 +148,7 @@ function ouvrirRapport(ref) {
       ${incident ? `<div><dt>Gravité</dt><dd><span class="gravite g-${esc(r.gravite)}">${esc(r.gravite)}</span></dd></div>` : `<div><dt>Type</dt><dd>Communication</dd></div>`}
       <div><dt>Statut</dt><dd><span class="statut ${classeStatut(r.statut)}">${esc(r.statut)}</span></dd></div>
       <div><dt>Émetteur</dt><dd>${esc(r.emetteur)}</dd></div>
+      ${r.alerte ? `<div><dt>Diffusion</dt><dd>${r.niveau === "public" ? "Public" : "Confidentiel"}</dd></div>` : ""}
     </dl>
 
     <section class="doc-section">
@@ -178,9 +179,13 @@ function ouvrirRapport(ref) {
 
     ${(serveurOk || (localMode && !erreurLocale)) && deverrouille() ? `
     <section class="doc-admin">
-      ${r.censure ? `
-      <div class="form-reveler">
-        <button class="btn btn-sm btn-reveler" type="button" data-ref="${esc(r.reference)}">Déclassifier</button>
+      ${r.alerte ? `
+      <div class="form-niveau">
+        <h3 class="mono">Diffusion de l'alerte</h3>
+        <p class="doc-petit">Actuellement : <b>${r.niveau === "public" ? "PUBLIC" : "CONFIDENTIEL"}</b>${r.niveau === "public" ? "" : " · le public ne voit que la version censurée"}</p>
+        <button class="btn btn-sm btn-niveau" type="button" data-ref="${esc(r.reference)}" data-niveau="${r.niveau === "public" ? "confidentiel" : "public"}">
+          ${r.niveau === "public" ? "Repasser en confidentiel" : "Rendre public"}
+        </button>
         <p class="form-msg mono"></p>
       </div>` : ""}
       ${incident ? `
@@ -201,7 +206,6 @@ function ouvrirRapport(ref) {
           </label>
         </div>
         <button class="btn btn-sm" type="submit">Mettre à jour</button>
-        ${r.alerte ? `<button class="btn btn-sm" type="submit"> Déclencher l'alerte </button>` : ""}
         <p class="form-msg mono"></p>
       </form>` : ""}
       <details>
@@ -488,21 +492,20 @@ $("#doc").addEventListener("submit", async (e) => {
   }
 });
 
-// Déclassifier : demande le texte original au serveur (code obligatoire) et remplace les █
+// Confidentiel <-> public : enregistré en base (code obligatoire), puis on recharge la fiche
 $("#doc").addEventListener("click", async (e) => {
-  const b = e.target.closest(".btn-reveler");
+  const b = e.target.closest(".btn-niveau");
   if (!b) return;
   const msg = b.parentElement.querySelector(".form-msg");
   const donnees = new FormData();
-  donnees.append("action", "reveler");
+  donnees.append("action", "niveau");
   donnees.append("reference", b.dataset.ref);
+  donnees.append("niveau", b.dataset.niveau);
   b.disabled = true;
   try {
-    const r = await envoyer(donnees);
-    $('#doc [data-champ="titre"]').textContent = r.titre;
-    $('#doc [data-champ="description"]').innerHTML = paragraphes(r.description);
-    message(msg, "Document déclassifié.");
-    b.hidden = true;
+    await envoyer(donnees);
+    await charger();
+    ouvrirRapport(b.dataset.ref);
   } catch (err) {
     message(msg, err.message, true);
     b.disabled = false;
