@@ -60,11 +60,15 @@ try {
         $issuer=trim((string)($_POST['issuer']??''));
         $message=trim((string)($_POST['message']??''));
         $createdAtInput=trim((string)($_POST['created_at']??''));
-        if($title===''||$issuer===''||$message==='')json_out(['erreur'=>'Le titre, l’émetteur et le texte sont obligatoires.'],400);
-        if(mb_strlen($title)>140||mb_strlen($issuer)>80||mb_strlen($message)>500)json_out(['erreur'=>'Un des champs dépasse la longueur autorisée.'],400);
-        if(!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/D',$createdAtInput))json_out(['erreur'=>'La date ou l’heure est invalide.'],400);
-        try{$createdAt=(new DateTimeImmutable($createdAtInput))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');}
-        catch(Throwable $e){json_out(['erreur'=>'La date ou l’heure est invalide.'],400);}
+        $hasUpdate=$title!==''||$issuer!==''||$message!==''||$createdAtInput!=='';
+        $createdAt=null;
+        if($hasUpdate){
+            if($title===''||$issuer===''||$message==='')json_out(['erreur'=>'Renseignez le rapport complet ou validez sans rapport.'],400);
+            if(mb_strlen($title)>140||mb_strlen($issuer)>80||mb_strlen($message)>500)json_out(['erreur'=>'Un des champs dépasse la longueur autorisée.'],400);
+            if(!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/D',$createdAtInput))json_out(['erreur'=>'La date ou l’heure est invalide.'],400);
+            try{$createdAt=(new DateTimeImmutable($createdAtInput))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');}
+            catch(Throwable $e){json_out(['erreur'=>'La date ou l’heure est invalide.'],400);}
+        }
         $db->beginTransaction();
         $state=$db->query('SELECT status FROM eva_state WHERE id=1 FOR UPDATE')->fetchColumn();
         $routeExists=(int)$db->query('SELECT COUNT(*) FROM eva_route')->fetchColumn()>0;
@@ -72,8 +76,10 @@ try {
         if($state==='preparation')$db->exec("UPDATE eva_state SET status='en_cours',started_at=COALESCE(started_at,UTC_TIMESTAMP()) WHERE id=1");
         $update=$db->prepare('UPDATE eva_state SET position_q=?,position_r=? WHERE id=1');
         $update->execute([$q,$r]);
-        $insert=$db->prepare('INSERT INTO eva_events(q,r,title,issuer,message,created_at) VALUES(?,?,?,?,?,?)');
-        $insert->execute([$q,$r,$title,$issuer,$message,$createdAt]);
+        if($hasUpdate){
+            $insert=$db->prepare('INSERT INTO eva_events(q,r,title,issuer,message,created_at) VALUES(?,?,?,?,?,?)');
+            $insert->execute([$q,$r,$title,$issuer,$message,$createdAt]);
+        }
         $db->commit();json_out(['ok'=>true]);
     }
     json_out(['erreur'=>'Action inconnue.'],400);

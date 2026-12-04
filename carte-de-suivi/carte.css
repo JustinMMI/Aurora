@@ -25,12 +25,14 @@
 #admin-map .current-pulse{stroke:#c0262d}
 #editor-coords,#selected-position{margin:.5rem 0;color:#4b4f7a;font-size:.72rem}
 .eva-admin-document .doc-admin{gap:.9rem}
+.eva-admin-document #position-actions{flex-wrap:wrap}
+.eva-admin-document #position-actions .btn{flex:1 1 11rem}
 .eva-admin-document .admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0}
 .eva-admin-document .admin-actions .btn{width:100%;padding:.5rem .6rem;font-size:.9rem}
 .eva-admin-document .admin-actions .btn.active{outline:2px solid #000b41;outline-offset:2px}
 #position-form .champs{margin-top:0}
 #position-form textarea{box-sizing:border-box;width:100%;font:400 1.05rem "Actor",sans-serif}
-#position-form .form-msg,#route-message{min-height:1.2em}
+#position-message,#route-message{min-height:1.2em}
 .eva-feed-meta{display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:center;font:.75rem monospace;color:#55dce9}
 .eva-feed-title{margin:.55rem 0 .2rem;font-size:1.15rem;color:#e8efff}
 .eva-feed-issuer{margin:0;color:#aab8d2;font-size:.82rem}

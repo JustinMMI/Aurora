@@ -55,9 +55,13 @@
       </section>
       <section class="doc-admin" id="position-editor" hidden>
         <h3 class="mono">POSITION ACTUELLE DE LA NAVETTE</h3>
-        <p id="position-help" class="code-texte">Sélectionnez sa nouvelle tuile sur la grille, puis préparez une mise à jour.</p>
+        <p id="position-help" class="code-texte">Sélectionnez sa nouvelle tuile. La mise à jour au journal est facultative.</p>
         <p id="selected-position" class="mono">Aucune nouvelle position sélectionnée.</p>
-        <button id="show-position-form" class="btn" type="button" disabled>Rédiger la mise à jour</button>
+        <footer class="doc-actions" id="position-actions">
+          <button id="save-position-only" class="btn btn-ghost" type="button" disabled>Valider sans rapport</button>
+          <button id="show-position-form" class="btn" type="button" disabled>Rédiger une mise à jour</button>
+        </footer>
+        <p id="position-message" class="form-msg mono" role="status"></p>
         <form id="position-form" hidden>
           <div class="champs">
             <label class="champ">Date
@@ -76,7 +80,6 @@
               <textarea id="position-text" name="message" rows="3" maxlength="500" required></textarea>
             </label>
           </div>
-          <p id="position-message" class="form-msg mono" role="status"></p>
           <footer class="doc-actions">
             <button id="cancel-position" class="btn btn-ghost" type="button">Annuler</button>
             <button id="save-position" class="btn" type="submit">Valider la position</button>

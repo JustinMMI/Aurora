@@ -44,6 +44,7 @@ if (mainMap && adminMap) {
   const routeMessage = document.querySelector('#route-message');
   const positionMessage = document.querySelector('#position-message');
   const saveRouteButton = document.querySelector('#save-route');
+  const savePositionOnlyButton = document.querySelector('#save-position-only');
   const showPositionFormButton = document.querySelector('#show-position-form');
   const positionForm = document.querySelector('#position-form');
   const positionDate = document.querySelector('#position-date');
@@ -225,6 +226,7 @@ if (mainMap && adminMap) {
     const samePosition = selectedPosition && state.position
       && selectedPosition.q === state.position.q
       && selectedPosition.r === state.position.r;
+    savePositionOnlyButton.disabled = !canChangePosition || !selectedPosition || samePosition;
     showPositionFormButton.disabled = !canChangePosition || !selectedPosition || samePosition;
     if (selectedPosition) {
       document.querySelector('#selected-position').textContent =
@@ -319,20 +321,26 @@ if (mainMap && adminMap) {
       }
       const q = Number(fields.q);
       const r = Number(fields.r);
-      const date = new Date(fields.created_at);
       const title = String(fields.title || '').trim();
       const issuer = String(fields.issuer || '').trim();
       const message = String(fields.message || '').trim();
+      const createdAt = String(fields.created_at || '').trim();
       if (!tiles.has(key(q, r)) || !Number.isInteger(q) || !Number.isInteger(r)) {
         throw new Error('La position sélectionnée est invalide.');
       }
-      if (Number.isNaN(date.getTime()) || !title || !issuer || !message) {
-        throw new Error('Renseignez la date, le titre, l’émetteur et le texte.');
+      const hasUpdate = Boolean(title || issuer || message || createdAt);
+      let date = null;
+      if (hasUpdate) {
+        date = new Date(createdAt);
+        if (Number.isNaN(date.getTime()) || !title || !issuer || !message) {
+          throw new Error('Renseignez la date, le titre, l’émetteur et le texte, ou validez sans rapport.');
+        }
       }
-      const entry = { q, r, title, issuer, message, created_at: date.toISOString() };
       state.position = { q, r };
-      state.events.unshift(entry);
-      state.events = state.events.slice(0, 100);
+      if (hasUpdate) {
+        state.events.unshift({ q, r, title, issuer, message, created_at: date.toISOString() });
+        state.events = state.events.slice(0, 100);
+      }
       saveLocalState();
       return { ok: true };
     }
@@ -381,6 +389,7 @@ if (mainMap && adminMap) {
     } else {
       selectedPosition = { q, r };
       positionForm.hidden = true;
+      savePositionOnlyButton.hidden = false;
       showPositionFormButton.hidden = false;
       positionMessage.textContent = '';
     }
@@ -390,6 +399,7 @@ if (mainMap && adminMap) {
   function openAdminDialog() {
     selectedPosition = null;
     positionForm.hidden = true;
+    savePositionOnlyButton.hidden = false;
     showPositionFormButton.hidden = false;
     routeMessage.textContent = '';
     positionMessage.textContent = '';
@@ -501,6 +511,38 @@ if (mainMap && adminMap) {
     }
   });
 
+  async function saveSelectedPosition(fields, successMessage) {
+    if (!selectedPosition) return;
+    const position = { ...selectedPosition };
+    const submitButton = document.querySelector('#save-position');
+    [savePositionOnlyButton, showPositionFormButton, submitButton].forEach((button) => {
+      button.disabled = true;
+    });
+    positionMessage.textContent = 'Enregistrement de la position…';
+    positionMessage.classList.remove('err');
+
+    try {
+      await post('position', { q: position.q, r: position.r, ...fields });
+      await load();
+      selectedPosition = null;
+      positionForm.reset();
+      positionForm.hidden = true;
+      savePositionOnlyButton.hidden = false;
+      showPositionFormButton.hidden = false;
+      positionMessage.textContent = successMessage;
+    } catch (error) {
+      positionMessage.textContent = error.message;
+      positionMessage.classList.add('err');
+    } finally {
+      submitButton.disabled = false;
+      render();
+    }
+  }
+
+  savePositionOnlyButton.addEventListener('click', () => {
+    saveSelectedPosition({}, 'Position validée sans rapport.');
+  });
+
   showPositionFormButton.addEventListener('click', () => {
     if (!selectedPosition) return;
     positionForm.reset();
@@ -510,6 +552,7 @@ if (mainMap && adminMap) {
     positionMessage.textContent = '';
     positionMessage.classList.remove('err');
     positionForm.hidden = false;
+    savePositionOnlyButton.hidden = true;
     showPositionFormButton.hidden = true;
     positionTitle.focus();
   });
@@ -517,6 +560,7 @@ if (mainMap && adminMap) {
   document.querySelector('#cancel-position').addEventListener('click', () => {
     positionForm.reset();
     positionForm.hidden = true;
+    savePositionOnlyButton.hidden = false;
     showPositionFormButton.hidden = false;
     positionMessage.textContent = '';
   });
@@ -536,32 +580,12 @@ if (mainMap && adminMap) {
       return;
     }
 
-    const submitButton = document.querySelector('#save-position');
-    submitButton.disabled = true;
-    positionMessage.textContent = 'Enregistrement de la position…';
-    positionMessage.classList.remove('err');
-    try {
-      await post('position', {
-        q: selectedPosition.q,
-        r: selectedPosition.r,
-        title: positionTitle.value.trim(),
-        issuer: positionIssuer.value.trim(),
-        message: positionText.value.trim(),
-        created_at: date.toISOString(),
-      });
-      await load();
-      selectedPosition = null;
-      positionForm.reset();
-      positionForm.hidden = true;
-      showPositionFormButton.hidden = false;
-      positionMessage.textContent = 'Position publiée dans le journal.';
-      render();
-    } catch (error) {
-      positionMessage.textContent = error.message;
-      positionMessage.classList.add('err');
-    } finally {
-      submitButton.disabled = false;
-    }
+    await saveSelectedPosition({
+      title: positionTitle.value.trim(),
+      issuer: positionIssuer.value.trim(),
+      message: positionText.value.trim(),
+      created_at: date.toISOString(),
+    }, 'Position publiée dans le journal.');
   });
 
   load();

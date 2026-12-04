@@ -1,5 +1,4 @@
-// Journal des rapports officiels : rapports d'incident + communications
-// Les rapports et leur historique sont servis par l'API PHP connectée à MySQL.
+// Journal des rapports officiels : API PHP en ligne, stockage navigateur en mode local.
 
 const API = "rapports.php";
 const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -26,7 +25,7 @@ const code = {
   garder: (c) => { try { sessionStorage.setItem("cca-code", c); } catch {} },
   oublier: () => { try { sessionStorage.removeItem("cca-code"); } catch {} },
 };
-const deverrouille = () => code.lire() !== "";
+const deverrouille = () => localMode ? code.lire() === "local" : code.lire() !== "";
 
 // ---------- Outils ----------
 function esc(t) {

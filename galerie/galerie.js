@@ -1,23 +1,26 @@
 
 const IMAGES = [
   {
-    fichier: "planet_1.jpg",
+    apercu: "webp/planet_2.webp",
+    fichier: "planet_2.png",
     titre: "Approche du système annelé",
     texte: "L'Odyssey IV survole la face nocturne du satellite alors que la planète et ses anneaux s'illuminent.",
-    lieu: "Orbite extérieure",
+    lieu: "Vecteur d'approche",
     date: "03/12/2079 · 08h47",
     astronaute: "Cdt. E. Ripley",
   },
   {
-    fichier: "planet_2.jpg",
+    apercu: "webp/planet_1.webp",
+    fichier: "planet_1.png",
     titre: "Cap sur Kepler-452c",
     texte: "Propulseurs allumés, le vaisseau entame sa manœuvre d'insertion orbitale sous la lumière des deux soleils.",
-    lieu: "Vecteur d'approche",
+    lieu: "Orbite extérieure",
     date: "03/12/2079 · 08h55",
     astronaute: "Spc. T. Wong",
   },
   {
-    fichier: "planet_3.jpg",
+    apercu: "webp/planet_3.webp",
+    fichier: "planet_3.png",
     titre: "Rase-mottes au-dessus des anneaux",
     texte: "Passage à proximité immédiate des anneaux dorés avant la mise en orbite haute.",
     lieu: "Plan des anneaux",
@@ -26,7 +29,7 @@ const IMAGES = [
   },
 ];
 
-const DOSSIER = "../assets/galerie/";
+const DOSSIER = "../assets/images/planet/";
 
 const $ = (s) => document.querySelector(s);
 
@@ -48,7 +51,7 @@ const grille = $("#galerie");
 grille.innerHTML = IMAGES.map((img, i) => `
   <figure class="gal-item${i === 0 ? " gal-large" : ""}">
     <button type="button" class="gal-ouvrir" data-index="${i}" aria-label="Agrandir : ${esc(img.titre)}">
-      <img src="${DOSSIER}miniatures/${esc(img.fichier)}" alt="${esc(img.titre)} — ${esc(img.lieu)}"
+      <img src="${DOSSIER}${esc(img.apercu)}" alt="${esc(img.titre)} — ${esc(img.lieu)}"
            loading="${i < 2 ? "eager" : "lazy"}" decoding="async" width="800" height="500">
     </button>
     <figcaption>
