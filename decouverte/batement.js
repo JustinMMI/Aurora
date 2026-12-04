@@ -42,6 +42,8 @@ const resumeAudio = () => {
 };
 
 canvas.addEventListener("click", resumeAudio);
+window.addEventListener("pointerdown", resumeAudio, { once: true });
+window.addEventListener("keydown", resumeAudio, { once: true });
 
 const createSeamlessWaveform = (samples) => {
 	const blendLength = 32;
