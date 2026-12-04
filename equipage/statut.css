@@ -14,10 +14,12 @@
   border-radius: var(--radius);
   background: var(--panel);
   font-size: 1rem;
+  font-family: Actor, system-ui, sans-serif;
 }
 .statut-carte p { margin: 0 0 .5rem; }
+.statut-carte .mono { font-family: Actor, system-ui, sans-serif; }
 
-.statut-nom { font-family: "Bebas Neue", sans-serif; font-size: 1.4rem; line-height: 1.1; }
+.statut-nom { font-size: 1.4rem; line-height: 1.1; }
 .statut-nom span { color: var(--muted); }
 
 .statut-badge {
@@ -25,7 +27,7 @@
   padding: .15rem .65rem;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font: 600 .72rem "JetBrains Mono", monospace;
+  font: 600 .72rem Actor, system-ui, sans-serif;
   letter-spacing: .04em;
 }
 .statut-badge.bleu { color: #8fb8ff; }
