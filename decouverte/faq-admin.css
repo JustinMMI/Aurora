@@ -89,6 +89,41 @@
   font-size: .68rem;
 }
 
+#admin-panel {
+  color: #101a3d;
+}
+
+#admin-panel h1,
+#admin-panel h2,
+#admin-panel h3,
+#admin-panel h4,
+#admin-panel p,
+#admin-panel label,
+#admin-panel .admin-field-help,
+#admin-panel .metric-editor-heading h4,
+#admin-panel .draft-item p {
+  color: #263354;
+}
+
+#admin-panel .admin-field-help {
+  color: #4b5672;
+}
+
+#admin-panel input::placeholder,
+#admin-panel textarea::placeholder {
+  color: #6b7285;
+  opacity: 1;
+}
+
+#admin-panel .admin-message {
+  color: #155e48;
+}
+
+#admin-panel .metric-add-button,
+#admin-panel .metric-remove-button {
+  font: 600 .82rem "Actor", sans-serif;
+}
+
 #admin-panel #admin-close {
   flex: none;
   padding: .2rem .4rem;

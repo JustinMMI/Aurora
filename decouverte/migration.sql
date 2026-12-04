@@ -8,6 +8,13 @@ CREATE TABLE IF NOT EXISTS discovery_updates (
   published_at DATETIME NULL,
   INDEX idx_discovery_feed(status,published_at,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS discovery_update_details (
+  update_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  images_json LONGTEXT NOT NULL,
+  metrics_json LONGTEXT NOT NULL,
+  CONSTRAINT fk_discovery_update_details_update
+    FOREIGN KEY (update_id) REFERENCES discovery_updates(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS discovery_faq (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   question VARCHAR(220) NOT NULL,
