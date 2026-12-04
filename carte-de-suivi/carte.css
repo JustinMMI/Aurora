@@ -4,29 +4,35 @@
 .eva-map-panel svg{max-height:none;min-height:0;aspect-ratio:960 / 506}
 .map-background{pointer-events:none}
 .map-tint rect{width:100%;height:100%;fill:#061126;opacity:.1;pointer-events:none}
+.eva-status.local i{background:#56e8f4;box-shadow:0 0 12px #56e8f4}
 .eva-admin{position:absolute;top:3.75rem;right:1rem;z-index:3;margin:0;padding:0;border:0;background:transparent}
-.eva-admin-toggle{border:1px solid #5b789b;border-radius:999px;padding:.6rem .9rem;background:#081326eF;color:#edf5ff;font:600 .76rem "Inter",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 .4rem 1.5rem #0006;backdrop-filter:blur(8px)}
-.eva-admin-toggle:hover,.eva-admin-toggle[aria-expanded="true"]{border-color:#58e5ef;background:#10304a}
-#admin-tools:not([hidden]){position:absolute;top:calc(100% + .6rem);right:0;width:min(340px,calc(100vw - 3rem));max-height:min(65vh,520px);overflow:auto;padding:1rem;border:1px solid #38516f;border-radius:.8rem;background:#081326f5;box-shadow:0 1rem 3rem #0009;backdrop-filter:blur(12px)}
-#admin-tools .admin-title h2{font-size:1.25rem}
-.admin-close{display:grid;place-items:center;width:2rem;height:2rem;border:1px solid #435878;border-radius:50%;background:#101d39;color:#e8efff;font-size:1.3rem;line-height:1;cursor:pointer}
-.admin-close:hover{border-color:#56e8f4;color:#56e8f4}
-#admin-tools #admin-help{color:#b4c3d9;font-size:.85rem;line-height:1.45}
-#admin-tools .admin-actions{gap:.5rem;margin:.75rem 0}
-#admin-tools .eva-button{flex:1 1 calc(50% - .5rem);padding:.55rem .65rem;font-size:.78rem}
-#admin-tools form label{display:block;color:#b4c3d9;font-size:.8rem}
-#admin-tools textarea{box-sizing:border-box;font:inherit;font-size:.85rem}
-.eva-dialog{width:min(28rem,calc(100vw - 2rem));padding:0;border:1px solid #38516f;border-radius:1rem;background:#0a1429;color:#e8efff;box-shadow:0 1.5rem 5rem #000a}
-.eva-dialog::backdrop{background:#020718c9;backdrop-filter:blur(5px)}
-.eva-dialog form{padding:1.5rem}
-.eva-dialog-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
-.eva-dialog-header h2{margin:.3rem 0 1rem;font-family:inherit}
-.eva-dialog #access-description{color:#b4c3d9;line-height:1.5}
-.eva-dialog label{display:block;margin:.9rem 0 .4rem;color:#dce7f5;font-size:.9rem}
-.eva-dialog input{box-sizing:border-box;width:100%;padding:.75rem .85rem;border:1px solid #526987;border-radius:.55rem;background:#071020;color:#f5f8ff;font:inherit}
-.eva-dialog input:focus{outline:2px solid #50dce8;outline-offset:2px}
-.access-message{min-height:1.2rem;margin:.6rem 0;color:#7fe8ba;font-size:.78rem}
-.access-message.error{color:#ff9b9b}
-.eva-dialog-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:.7rem}
-.eva-dialog-actions .eva-button{font:600 .85rem "Inter",sans-serif}
-@media(max-width:700px){.eva-map-panel svg{min-height:0}.eva-admin{top:3.25rem;right:.55rem}.eva-admin-toggle{padding:.5rem .7rem;font-size:.7rem}.eva-dialog form{padding:1.2rem}}
+.eva-admin .lien-verrou{padding:.45rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--panel);text-decoration:none}
+.eva-admin .lien-verrou:hover,.eva-admin .lien-verrou[aria-expanded="true"]{border-color:var(--primary);color:var(--primary)}
+.eva-admin-dialog{width:min(980px,94vw)}
+.eva-admin-document{box-sizing:border-box;max-height:88vh;overflow-y:auto;padding:clamp(1.25rem,3vw,2.4rem)}
+.eva-admin-document .doc-head h2{padding-right:0}
+.eva-editor-map{margin-top:1rem}
+#admin-map{display:block;width:min(100%,760px);height:auto;aspect-ratio:960 / 506;margin:0 auto;border:1px solid #d5cdb3;border-radius:6px;background:#f4ecd8}
+.admin-map-background{pointer-events:none}
+.admin-grid-background{fill:#f4ecd8;fill-opacity:.38;pointer-events:none}
+#admin-map .hex-tile{fill:#000b4108;stroke:#000b4166}
+#admin-map .hex-tile:hover,#admin-map .hex-tile:focus-visible{fill:#000b4124;stroke:#000b41;filter:none}
+#admin-map .hex-tile.is-route{fill:#000b4118;stroke:#000b41}
+#admin-map .hex-tile.is-draft{fill:#50e0d055;stroke:#000b41}
+#admin-map .hex-tile.is-current{fill:#ffb86b88;stroke:#000b41;filter:none}
+#admin-map .hex-tile.is-selected{fill:#50e0d099;stroke:#000b41;stroke-width:2}
+#admin-map .route-line{stroke:#000b41}
+#admin-map .current-pulse{stroke:#c0262d}
+#editor-coords,#selected-position{margin:.5rem 0;color:#4b4f7a;font-size:.72rem}
+.eva-admin-document .doc-admin{gap:.9rem}
+.eva-admin-document .admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0}
+.eva-admin-document .admin-actions .btn{width:100%;padding:.5rem .6rem;font-size:.9rem}
+.eva-admin-document .admin-actions .btn.active{outline:2px solid #000b41;outline-offset:2px}
+#position-form .champs{margin-top:0}
+#position-form textarea{box-sizing:border-box;width:100%;font:400 1.05rem "Actor",sans-serif}
+#position-form .form-msg,#route-message{min-height:1.2em}
+.eva-feed-meta{display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:center;font:.75rem monospace;color:#55dce9}
+.eva-feed-title{margin:.55rem 0 .2rem;font-size:1.15rem;color:#e8efff}
+.eva-feed-issuer{margin:0;color:#aab8d2;font-size:.82rem}
+.eva-feed-message{margin:.55rem 0 0;color:#e8efff;line-height:1.5}
+@media(max-width:700px){.eva-map-panel svg{min-height:0}.eva-admin{top:3.25rem;right:.55rem}.eva-admin-document{max-height:85vh;padding:1.2rem}.eva-admin-document .admin-actions{grid-template-columns:1fr}#admin-map{width:100%}}

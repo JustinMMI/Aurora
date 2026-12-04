@@ -4,7 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi EVA — Aurora</title>
   <link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css?v=dev">
-  <link rel="stylesheet" href="carte.css?v=2">
+  <link rel="stylesheet" href="carte.css?v=5">
+  <link rel="stylesheet" href="../missions/rapports.css?v=1">
 </head>
 <body>
   <canvas id="stars" aria-hidden="true"></canvas>
@@ -24,39 +25,85 @@
       </svg>
       <p class="map-help mono" id="map-help">Survolez une tuile pour lire ses coordonnées.</p>
       <aside class="eva-admin" id="eva-admin" aria-label="Contrôles de l’activité extravéhiculaire">
-        <button id="unlock-btn" class="eva-admin-toggle" type="button" aria-expanded="false" aria-controls="admin-tools">Accès cellule</button>
-        <div id="admin-tools" hidden>
-          <div class="admin-title">
-            <div><p class="mono eva-kicker">ACCÈS CELLULE</p><h2>Contrôles EVA</h2></div>
-            <button id="hide-admin-tools" class="admin-close" type="button" aria-label="Masquer les contrôles">×</button>
-          </div>
-          <p id="admin-help">Préparation : cliquez sur des tuiles adjacentes pour tracer l’itinéraire.</p>
-          <div class="admin-actions"><button id="route-mode" class="eva-button active" type="button">Tracer le parcours</button><button id="position-mode" class="eva-button" type="button">Définir la position</button><button id="save-route" class="eva-button" type="button">Enregistrer le tracé</button><button id="launch-eva" class="eva-button" type="button">Lancer l’EVA</button><button id="finish-eva" class="eva-button" type="button" hidden>Terminer l’EVA</button></div>
-          <form id="update-form"><label for="update-text">Message facultatif lors du déplacement</label><textarea id="update-text" rows="2" maxlength="1000" placeholder="Ex. Prélèvement effectué près de la crête"></textarea></form>
-          <p id="admin-message" class="mono" role="status"></p>
-        </div>
+        <button id="unlock-btn" class="lien-verrou mono" type="button" aria-expanded="false" aria-controls="admin-dialog">Accès cellule</button>
       </aside>
     </section>
     <section class="eva-feed"><header><p class="mono eva-kicker">// JOURNAL DE MISSION</p><h2>Dernières mises à jour</h2></header><ol id="eva-feed-list"></ol><p id="feed-empty" class="mono">Aucune mise à jour pour le moment.</p></section>
   </main>
-  <dialog class="eva-dialog" id="access-dialog" aria-labelledby="access-title" aria-describedby="access-description">
-    <form id="access-form">
-      <header class="eva-dialog-header">
-        <div><p class="mono eva-kicker">CENTRE DE CONTRÔLE AURORA</p><h2 id="access-title">Accès cellule</h2></div>
-        <button class="admin-close" type="button" data-close-access aria-label="Fermer">×</button>
+  <dialog class="doc-dialog eva-admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
+    <article class="doc eva-admin-document">
+      <header class="doc-head">
+        <div><p class="mono doc-org">CENTRE DE CONTRÔLE AURORA · ACCÈS RESTREINT</p><h2 id="admin-title">Panneau de pilotage</h2></div>
+        <button id="close-admin-dialog" class="doc-fermer" type="button" aria-label="Fermer">✕</button>
       </header>
-      <p id="access-description">Saisissez le code d’accès pour modifier le suivi de l’EVA.</p>
-      <label for="access-code">Code d’accès</label>
-      <input id="access-code" name="code" type="password" autocomplete="current-password" required>
-      <p id="access-message" class="access-message mono" role="status" aria-live="polite"></p>
-      <div class="eva-dialog-actions">
-        <button class="eva-button" type="button" data-close-access>Annuler</button>
-        <button class="eva-button active" id="submit-access" type="submit">Déverrouiller</button>
+      <div class="eva-editor-map">
+        <p id="editor-instructions" class="code-texte">Cliquez sur une tuile pour préparer le parcours.</p>
+        <svg id="admin-map" viewBox="0 0 960 506" role="img" aria-label="Carte du monde avec grille de configuration de l’EVA">
+          <image class="admin-map-background" href="carte-monde-temporaire.png" x="0" y="0" width="960" height="506" preserveAspectRatio="none"/>
+          <rect class="admin-grid-background" width="960" height="506"/>
+          <g id="admin-route-layer"></g><g id="admin-hex-layer"></g><g id="admin-marker-layer"></g>
+        </svg>
+        <p id="editor-coords" class="mono">Aucune tuile sélectionnée.</p>
       </div>
+      <section class="doc-admin" id="route-editor">
+        <h3 class="mono">ÉTAPE 1 · TRACER LE PARCOURS</h3>
+        <p id="route-help" class="code-texte">Choisissez une tuile de départ, puis des tuiles voisines. Validez le tracé pour le verrouiller.</p>
+        <p id="route-message" class="form-msg mono" role="status"></p>
+        <footer class="doc-actions">
+          <button id="save-route" class="btn" type="button" disabled>Valider le parcours</button>
+        </footer>
+      </section>
+      <section class="doc-admin" id="position-editor" hidden>
+        <h3 class="mono">POSITION ACTUELLE DE LA NAVETTE</h3>
+        <p id="position-help" class="code-texte">Sélectionnez sa nouvelle tuile sur la grille, puis préparez une mise à jour.</p>
+        <p id="selected-position" class="mono">Aucune nouvelle position sélectionnée.</p>
+        <button id="show-position-form" class="btn" type="button" disabled>Rédiger la mise à jour</button>
+        <form id="position-form" hidden>
+          <div class="champs">
+            <label class="champ">Date
+              <input id="position-date" name="date" type="date" required>
+            </label>
+            <label class="champ">Heure
+              <input id="position-time" name="time" type="time" required>
+            </label>
+            <label class="champ large">Titre
+              <input id="position-title" name="title" maxlength="140" required>
+            </label>
+            <label class="champ large">Émetteur
+              <input id="position-issuer" name="issuer" maxlength="80" value="Cellule Les Crackathons" required>
+            </label>
+            <label class="champ large">Texte court
+              <textarea id="position-text" name="message" rows="3" maxlength="500" required></textarea>
+            </label>
+          </div>
+          <p id="position-message" class="form-msg mono" role="status"></p>
+          <footer class="doc-actions">
+            <button id="cancel-position" class="btn btn-ghost" type="button">Annuler</button>
+            <button id="save-position" class="btn" type="submit">Valider la position</button>
+          </footer>
+        </form>
+      </section>
+    </article>
+  </dialog>
+  <dialog class="doc-dialog dialog-code" id="access-dialog" aria-labelledby="access-title" aria-describedby="access-description">
+    <form class="doc" id="access-form">
+      <header class="doc-head">
+        <div><p class="mono doc-org">CCA · ACCÈS RESTREINT</p><h2 id="access-title">Code d’accès</h2></div>
+        <button class="doc-fermer" type="button" data-close-access aria-label="Fermer">✕</button>
+      </header>
+      <p class="code-texte" id="access-description">La modification du suivi EVA est réservée à la cellule de contrôle.</p>
+      <label class="champ" for="access-code">Code d’accès
+        <input id="access-code" name="code" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="access-message" class="form-msg mono" role="status" aria-live="polite"></p>
+      <footer class="doc-actions">
+        <button class="btn btn-ghost" type="button" data-close-access>Annuler</button>
+        <button class="btn" id="submit-access" type="submit">Valider</button>
+      </footer>
     </form>
   </dialog>
   <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Mission fictive — Odyssey IV</p></footer>
   <script src="../js/header-loader.js?v=2"></script>
-  <script src="carte.bundle.js?v=2"></script>
+  <script src="carte.bundle.js?v=3"></script>
 </body>
 </html>

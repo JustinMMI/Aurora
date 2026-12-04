@@ -29,6 +29,18 @@ function choix(string $cle, array $liste, string $defaut): string {
     return in_array($valeur, $liste, true) ? $valeur : $defaut;
 }
 
+function requete_locale(): bool {
+    $host = parse_url('http://' . (string)($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
+    $host = strtolower(trim((string)$host, '[]'));
+    $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''), '[]');
+    return in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+        && in_array($remote, ['127.0.0.1', '::1'], true);
+}
+
+function code_local(string $code): bool {
+    return requete_locale() && hash_equals('local', trim($code));
+}
+
 
 function censurer(string $texte, array $mots): string {
     $masquer = static fn(string $m): string => str_repeat('█', mb_strlen($m));
@@ -78,6 +90,12 @@ function lire_rapport(PDO $db, int $id): ?array {
     ];
 }
 
+$action = (string)($_POST['action'] ?? '');
+$submittedCode = trim((string)($_POST['code'] ?? ''));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'verifier' && code_local($submittedCode)) {
+    repondre(['ok' => true]);
+}
+
 try {
     $config = require dirname(__DIR__) . '/config.php';
     $db = new PDO($config['dsn'], $config['username'], $config['password'], [
@@ -106,18 +124,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') repondre(['erreur' => 'Méthode non autorisée.'], 405);
 
-try {
-    $hash = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'access_code_hash'")->fetchColumn();
-} catch (Throwable $e) {
-    error_log('Aurora settings read failed: ' . $e->getMessage());
-    repondre(['erreur' => 'La configuration de la base est incomplète.'], 503);
-}
-if (!is_string($hash) || !password_verify(trim((string)($_POST['code'] ?? '')), $hash)) {
-    sleep(1);
-    repondre(['erreur' => 'Code d’accès incorrect.'], 403);
+if (!code_local($submittedCode)) {
+    try {
+        $hash = $db->query("SELECT setting_value FROM app_settings WHERE setting_key = 'access_code_hash'")->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('Aurora settings read failed: ' . $e->getMessage());
+        repondre(['erreur' => 'La configuration de la base est incomplète.'], 503);
+    }
+    if (!is_string($hash) || !password_verify($submittedCode, $hash)) {
+        sleep(1);
+        repondre(['erreur' => 'Code d’accès incorrect.'], 403);
+    }
 }
 
-$action = (string)($_POST['action'] ?? '');
 if ($action === 'verifier') repondre(['ok' => true]);
 
 try {

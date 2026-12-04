@@ -2,6 +2,10 @@
 // Les rapports et leur historique sont servis par l'API PHP connectée à MySQL.
 
 const API = "rapports.php";
+const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+const hostname = window.location.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+const localMode = localHosts.has(hostname);
+const localStorageKey = "aurora-missions-state-v1";
 
 const NATURES = {
   incident: ["Perte de liaison", "Panne technique", "Anomalie à bord", "Météo spatiale", "Santé de l'équipage", "Navigation"],
@@ -10,6 +14,7 @@ const NATURES = {
 
 let rapports = [];
 let serveurOk = false;
+let erreurLocale = "";
 let filtreType = "all";
 let filtreStatut = "all";
 
@@ -49,19 +54,35 @@ const libelleType = (t) => (t === "incident" ? "Rapport d'incident" : "Communica
 
 // ---------- Chargement ----------
 async function charger() {
-  try {
-    const rep = await fetch(API, { cache: "no-store" });
-    if (!rep.ok || !(rep.headers.get("content-type") || "").includes("json")) throw new Error();
-    rapports = await rep.json();
-    serveurOk = true;
-  } catch {
-    rapports = [];
+  if (localMode) {
+    try {
+      const saved = localStorage.getItem(localStorageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(parsed)) throw new Error("Les rapports locaux sont illisibles.");
+      rapports = parsed;
+      erreurLocale = "";
+    } catch (error) {
+      rapports = [];
+      erreurLocale = error.message || "Les rapports locaux sont indisponibles.";
+    }
     serveurOk = false;
+  } else {
+    try {
+      const rep = await fetch(API, { cache: "no-store" });
+      if (!rep.ok || !(rep.headers.get("content-type") || "").includes("json")) throw new Error();
+      rapports = await rep.json();
+      serveurOk = true;
+    } catch {
+      rapports = [];
+      serveurOk = false;
+    }
   }
   rapports.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  $("#etat-base").textContent = serveurOk ? "Base MySQL connectée" : "Base indisponible";
-  $("#led").className = "led " + (serveurOk ? "on" : "off");
+  $("#etat-base").textContent = localMode
+    ? erreurLocale ? "Stockage local indisponible" : "Mode local · navigateur"
+    : serveurOk ? "Base MySQL connectée" : "Base indisponible";
+  $("#led").className = "led " + (serveurOk || (localMode && !erreurLocale) ? "on" : "off");
 
   const incidents = rapports.filter((r) => r.type === "incident");
   $("#nb-encours").textContent = incidents.filter((r) => r.statut === "En cours").length;
@@ -155,7 +176,7 @@ function ouvrirRapport(ref) {
       <p class="mono doc-pied">CCA · ${esc(r.reference)}</p>
     </footer>
 
-    ${serveurOk && deverrouille() ? `
+    ${(serveurOk || (localMode && !erreurLocale)) && deverrouille() ? `
     <section class="doc-admin">
       ${r.censure ? `
       <div class="form-reveler">
@@ -198,11 +219,132 @@ function ouvrirRapport(ref) {
 // ---------- Appels au serveur ----------
 async function envoyer(donnees) {
   donnees.append("code", code.lire());
+  if (localMode) return traiterLocalement(donnees);
   const rep = await fetch(API, { method: "POST", body: donnees });
   const json = await rep.json().catch(() => ({ erreur: "Réponse du serveur illisible." }));
   if (rep.status === 403) { code.oublier(); majVerrou(); }
   if (!rep.ok) throw new Error(json.erreur || "Erreur serveur.");
   return json;
+}
+
+function sauvegarderRapportsLocaux() {
+  try {
+    localStorage.setItem(localStorageKey, JSON.stringify(rapports));
+    erreurLocale = "";
+  } catch {
+    throw new Error("Impossible d’enregistrer les rapports dans ce navigateur.");
+  }
+}
+
+function censurerLocalement(texte, mots) {
+  const masquer = (valeur) => "█".repeat(Array.from(valeur).length);
+  let resultat = texte.replace(/\[\[(.+?)\]\]/gs, (passage, contenu) => masquer(contenu));
+  for (const mot of mots) {
+    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    resultat = resultat.replace(new RegExp(echappe, "giu"), (passage) => masquer(passage));
+  }
+  return resultat;
+}
+
+function traiterLocalement(donnees) {
+  if (code.lire() !== "local") throw new Error("Code d’accès incorrect.");
+  const action = String(donnees.get("action") || "");
+  const maintenant = new Date().toISOString();
+
+  if (action === "creer") {
+    const typeSaisi = String(donnees.get("type") || "incident");
+    const alerte = typeSaisi === "alerte";
+    const type = alerte ? "incident" : typeSaisi;
+    if (!["incident", "communication"].includes(type)) throw new Error("Type de rapport invalide.");
+
+    const date = new Date(String(donnees.get("date") || maintenant));
+    const titreBrut = String(donnees.get("titre") || "").trim();
+    const descriptionBrute = String(donnees.get("description") || "").trim();
+    const nature = String(donnees.get("nature") || "").trim() || "Communication";
+    if (Number.isNaN(date.getTime()) || !titreBrut || !descriptionBrute) {
+      throw new Error("Renseignez une date, un titre et une description valides.");
+    }
+
+    const prefixe = type === "incident" ? "INC" : "COM";
+    const prochainNumero = rapports.reduce((maximum, rapport) => {
+      const match = String(rapport.reference || "").match(new RegExp(`^${prefixe}-(\\d+)$`));
+      return match ? Math.max(maximum, Number(match[1])) : maximum;
+    }, 0) + 1;
+    const statut = type === "communication" ? "Publié" : String(donnees.get("statut") || "En cours");
+    if (type === "incident" && !["En cours", "Résolu"].includes(statut)) {
+      throw new Error("Statut de rapport invalide.");
+    }
+    const resolution = statut === "Résolu" ? String(donnees.get("resolution") || "").trim() : "";
+    if (statut === "Résolu" && !resolution) throw new Error("Renseignez la résolution de l’incident.");
+
+    const mots = alerte
+      ? String(donnees.get("censure") || "").split(",").map((mot) => mot.trim()).filter(Boolean)
+      : [];
+    const titre = censurerLocalement(titreBrut, mots);
+    const description = censurerLocalement(descriptionBrute, mots);
+    const rapport = {
+      reference: `${prefixe}-${String(prochainNumero).padStart(4, "0")}`,
+      type,
+      date: date.toISOString(),
+      titre,
+      nature,
+      gravite: type === "incident" ? alerte ? "haute" : String(donnees.get("gravite") || "moyenne") : null,
+      statut,
+      description,
+      resolution,
+      date_resolution: statut === "Résolu" ? maintenant : null,
+      emetteur: String(donnees.get("emetteur") || "").trim() || "Cellule Les Crackathons",
+      alerte,
+      censure: titre !== titreBrut || description !== descriptionBrute,
+      titre_original: titre !== titreBrut ? titreBrut.replace(/\[\[(.+?)\]\]/gs, "$1") : null,
+      description_original: description !== descriptionBrute ? descriptionBrute.replace(/\[\[(.+?)\]\]/gs, "$1") : null,
+      historique: [{ date: maintenant, statut, note: "Ouverture du rapport" }],
+    };
+    rapports.push(rapport);
+    sauvegarderRapportsLocaux();
+    return { ok: true, rapport };
+  }
+
+  const reference = String(donnees.get("reference") || "");
+  const index = rapports.findIndex((rapport) => rapport.reference === reference);
+  if (index < 0) throw new Error("Rapport introuvable.");
+  const rapport = rapports[index];
+
+  if (action === "maj") {
+    if (rapport.type !== "incident") throw new Error("Seuls les incidents peuvent être mis à jour.");
+    const statut = String(donnees.get("statut") || rapport.statut);
+    if (!["En cours", "Résolu"].includes(statut)) throw new Error("Statut de rapport invalide.");
+    const resolution = String(donnees.get("resolution") || "").trim();
+    if (statut === "Résolu" && !resolution) throw new Error("Renseignez la résolution de l’incident.");
+    rapport.statut = statut;
+    if (statut === "Résolu") {
+      rapport.resolution = resolution;
+      rapport.date_resolution = rapport.date_resolution || maintenant;
+    }
+    rapport.historique.push({
+      date: maintenant,
+      statut,
+      note: String(donnees.get("note") || "").trim() || (statut === "Résolu" ? "Incident résolu" : "Mise à jour"),
+    });
+    sauvegarderRapportsLocaux();
+    return { ok: true, rapport };
+  }
+
+  if (action === "reveler") {
+    return {
+      ok: true,
+      titre: rapport.titre_original || rapport.titre,
+      description: rapport.description_original || rapport.description,
+    };
+  }
+
+  if (action === "supprimer") {
+    rapports.splice(index, 1);
+    sauvegarderRapportsLocaux();
+    return { ok: true };
+  }
+
+  throw new Error("Action locale inconnue.");
 }
 function message(el, texte, erreur = false) {
   el.textContent = texte ? "> " + texte : "";
@@ -215,7 +357,7 @@ function majVerrou() {
 }
 
 $("#btn-nouveau").addEventListener("click", () => {
-  if (!serveurOk) {
+  if (!serveurOk && (!localMode || erreurLocale)) {
     alerteLectureSeule();
     return;
   }
@@ -226,7 +368,10 @@ $("#btn-nouveau").addEventListener("click", () => {
 });
 
 function alerteLectureSeule() {
-  message($("#code-msg"), "La rédaction ne marche que sur le site en ligne (serveur PHP).", true);
+  const raison = localMode
+    ? erreurLocale || "Le stockage local est indisponible."
+    : "La rédaction ne marche que sur le site en ligne (serveur PHP).";
+  message($("#code-msg"), raison, true);
   $("#form-code").reset();
   $("#dlg-code").showModal();
 }
@@ -235,6 +380,17 @@ $("#form-code").addEventListener("submit", async (e) => {
   e.preventDefault();
   const saisi = e.target.code.value.trim();
   message($("#code-msg"), "Vérification…");
+  if (localMode) {
+    if (saisi !== "local") {
+      message($("#code-msg"), "Code d’accès incorrect.", true);
+      return;
+    }
+    code.garder("local");
+    majVerrou();
+    $("#dlg-code").close();
+    ouvrirFormulaire();
+    return;
+  }
   const donnees = new FormData();
   donnees.append("action", "verifier");
   donnees.append("code", saisi);
@@ -259,6 +415,9 @@ function majFormulaire() {
   const type = form.type.value;
   const incident = type === "incident" || type === "alerte";
   form.querySelectorAll(".seulement-incident").forEach((el) => (el.hidden = !incident));
+  form.date.required = incident;
+  form.nature.required = incident;
+  if (!incident && !form.nature.value) form.nature.value = "Communication";
 
   form.querySelectorAll(".seulement-alerte").forEach((el) => (el.hidden = type !== "alerte"));
   

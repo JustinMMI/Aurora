@@ -1,170 +1,569 @@
 import { defineHex, Grid, rectangle } from 'honeycomb-grid';
 
-const svg = document.querySelector('#eva-map');
-if (svg) {
-  const layer = document.querySelector('#hex-layer');
-  const routeLayer = document.querySelector('#route-layer');
-  const markerLayer = document.querySelector('#marker-layer');
-  const ns = 'http://www.w3.org/2000/svg';
-  const Hex = defineHex({ dimensions: 34 });
-  const grid = new Grid(Hex, rectangle({ width: 12, height: 8 }));
+const mainMap = document.querySelector('#eva-map');
+const adminMap = document.querySelector('#admin-map');
+
+if (mainMap && adminMap) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const hexType = defineHex({ dimensions: 34 });
+  const hexes = Array.from(new Grid(hexType, rectangle({ width: 12, height: 8 })));
   const tiles = new Map();
+  const mainTiles = new Map();
+  const adminTiles = new Map();
   const mapWidth = 960;
   const mapHeight = 506;
-  const hexes = Array.from(grid);
-  const corners = hexes.flatMap(hex => hex.corners);
-  const minX = Math.min(...corners.map(point => point.x));
-  const maxX = Math.max(...corners.map(point => point.x));
-  const minY = Math.min(...corners.map(point => point.y));
-  const maxY = Math.max(...corners.map(point => point.y));
+  const corners = hexes.flatMap((hex) => hex.corners);
+  const minX = Math.min(...corners.map((point) => point.x));
+  const maxX = Math.max(...corners.map((point) => point.x));
+  const minY = Math.min(...corners.map((point) => point.y));
+  const maxY = Math.max(...corners.map((point) => point.y));
   const offsetX = (mapWidth - (maxX - minX)) / 2 - minX;
   const offsetY = (mapHeight - (maxY - minY)) / 2 - minY;
-  let state = { status: 'preparation', route: [], events: [], position: null };
-  let draftRoute = [];
-  let mode = 'route';
-  let unlocked = false;
-  let accessCode = '';
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+  const hostname = window.location.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const localMode = localHosts.has(hostname);
+  const localStorageKey = 'aurora-eva-state-v1';
 
-  const key = (q, r) => `${q},${r}`;
-  function node(name, attrs = {}) {
-    const el = document.createElementNS(ns, name);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    return el;
-  }
-  for (const hex of hexes) {
-    const points = hex.corners.map(p => `${p.x + offsetX},${p.y + offsetY}`).join(' ');
-    const polygon = node('polygon', { points, class: 'hex-tile', tabindex: '0', role: 'button', 'data-q': hex.q, 'data-r': hex.r, 'aria-label': `Tuile ${hex.q}/${hex.r}` });
-    layer.append(polygon);
-    tiles.set(key(hex.q, hex.r), { hex, polygon });
-  }
-  function adjacent(a, b) { return Math.max(Math.abs(a.q-b.q), Math.abs(a.r-b.r), Math.abs((a.q+a.r)-(b.q+b.r))) === 1; }
-  function paint() {
-    for (const { hex, polygon } of tiles.values()) {
-      polygon.classList.toggle('is-route', state.route.some(t => t.q === hex.q && t.r === hex.r));
-      polygon.classList.toggle('is-draft', draftRoute.some(t => t.q === hex.q && t.r === hex.r));
-      polygon.classList.toggle('is-current', state.position && state.position.q === hex.q && state.position.r === hex.r);
-      polygon.classList.toggle('is-visited', state.events.some(t => t.q === hex.q && t.r === hex.r));
-      polygon.classList.toggle('is-selectable', unlocked);
-    }
-    routeLayer.replaceChildren();
-    const pts = (state.status === 'preparation' ? draftRoute : state.route).map(t => {
-      const tile = tiles.get(key(t.q,t.r));
-      return tile ? { x: tile.hex.x + offsetX, y: tile.hex.y + offsetY } : null;
-    }).filter(Boolean);
-    if (pts.length > 1) routeLayer.append(node('polyline', { points: pts.map(p => `${p.x},${p.y}`).join(' '), class: 'route-line' }));
-    markerLayer.replaceChildren();
-    if (state.position) {
-      const hex = tiles.get(key(state.position.q,state.position.r))?.hex;
-      if (hex) markerLayer.append(node('circle', { cx: hex.x + offsetX, cy: hex.y + offsetY, r: 12, class: 'current-pulse' }));
-    }
-  }
-  function setMode(next) {
-    mode = next;
-    document.querySelector('#route-mode').classList.toggle('active', mode === 'route');
-    document.querySelector('#position-mode').classList.toggle('active', mode === 'position');
-    document.querySelector('#admin-help').textContent = mode === 'route' ? 'Préparation : cliquez sur des tuiles adjacentes pour tracer l’itinéraire.' : 'Cliquez sur la tuile où se trouvent actuellement Laurent et Wong.';
-  }
-  function render() {
-    const labels = { preparation: 'EVA EN PRÉPARATION', en_cours: 'EVA EN COURS', terminee: 'EVA TERMINÉE' };
-    document.querySelector('#eva-status span').textContent = labels[state.status] || labels.preparation;
-    document.querySelector('#eva-status').className = `eva-status ${state.status}`;
-    document.querySelector('#launch-eva').hidden = state.status !== 'preparation';
-    document.querySelector('#finish-eva').hidden = state.status !== 'en_cours';
-    document.querySelector('#route-mode').hidden = state.status !== 'preparation';
-    document.querySelector('#save-route').hidden = state.status !== 'preparation';
-    document.querySelector('#position-mode').hidden = state.status !== 'en_cours';
-    const list = document.querySelector('#eva-feed-list');
-    list.replaceChildren();
-    for (const e of state.events) {
-      if (!e.message) continue;
-      const li = document.createElement('li');
-      const time = new Date(e.created_at);
-      li.innerHTML = `<time>${time.toLocaleString('fr-FR')}</time><span class="feed-coord">Tuile ${e.q}/${e.r}</span><p></p>`;
-      li.querySelector('p').textContent = e.message;
-      list.append(li);
-    }
-    document.querySelector('#feed-empty').hidden = list.children.length > 0;
-    paint();
-  }
-  async function load() {
-    try { const r = await fetch('carte.php', { cache: 'no-store' }); if (!r.ok) throw new Error(); state = await r.json(); render(); }
-    catch { document.querySelector('#eva-status span').textContent = 'BASE INDISPONIBLE'; }
-  }
-  async function post(action, fields = {}) {
-    const body = new URLSearchParams({ action, code: accessCode, ...fields });
-    const r = await fetch('carte.php', { method: 'POST', body });
-    const data = await r.json(); if (!r.ok) throw new Error(data.erreur || 'Erreur serveur'); return data;
-  }
-  async function tileAction(q,r) {
-    document.querySelector('#map-coords').textContent = `COORD. ${q}/${r}`;
-    if (!unlocked) return;
-    try {
-      if (mode === 'route' && state.status === 'preparation') {
-        const t = {q,r}; const i = draftRoute.findIndex(x => x.q===q && x.r===r);
-        if (i >= 0) draftRoute = draftRoute.slice(0,i);
-        else if (!draftRoute.length || adjacent(draftRoute.at(-1),t)) draftRoute.push(t);
-        else throw new Error('Choisissez une tuile voisine de la dernière étape.');
-        paint();
-      } else if (mode === 'position' && state.status === 'en_cours') {
-        await post('position', { q, r, message: document.querySelector('#update-text').value.trim() });
-        document.querySelector('#update-text').value = ''; await load();
-      }
-    } catch (e) { document.querySelector('#admin-message').textContent = e.message; }
-  }
-  layer.addEventListener('click', e => { const p=e.target.closest('.hex-tile'); if(p) tileAction(+p.dataset.q,+p.dataset.r); });
-  layer.addEventListener('keydown', e => { const p=e.target.closest('.hex-tile'); if(p && (e.key==='Enter'||e.key===' ')){e.preventDefault();tileAction(+p.dataset.q,+p.dataset.r);} });
+  const mainHexLayer = document.querySelector('#hex-layer');
+  const adminHexLayer = document.querySelector('#admin-hex-layer');
+  const mainRouteLayer = document.querySelector('#route-layer');
+  const adminRouteLayer = document.querySelector('#admin-route-layer');
+  const mainMarkerLayer = document.querySelector('#marker-layer');
+  const adminMarkerLayer = document.querySelector('#admin-marker-layer');
+  const status = document.querySelector('#eva-status');
+  const mapCoords = document.querySelector('#map-coords');
+  const editorCoords = document.querySelector('#editor-coords');
+  const adminDialog = document.querySelector('#admin-dialog');
   const accessDialog = document.querySelector('#access-dialog');
   const accessForm = document.querySelector('#access-form');
   const accessInput = document.querySelector('#access-code');
   const accessMessage = document.querySelector('#access-message');
-  const adminTools = document.querySelector('#admin-tools');
   const unlockButton = document.querySelector('#unlock-btn');
+  const routeEditor = document.querySelector('#route-editor');
+  const positionEditor = document.querySelector('#position-editor');
+  const routeMessage = document.querySelector('#route-message');
+  const positionMessage = document.querySelector('#position-message');
+  const saveRouteButton = document.querySelector('#save-route');
+  const showPositionFormButton = document.querySelector('#show-position-form');
+  const positionForm = document.querySelector('#position-form');
+  const positionDate = document.querySelector('#position-date');
+  const positionTime = document.querySelector('#position-time');
+  const positionTitle = document.querySelector('#position-title');
+  const positionIssuer = document.querySelector('#position-issuer');
+  const positionText = document.querySelector('#position-text');
+  const feedList = document.querySelector('#eva-feed-list');
+  const feedEmpty = document.querySelector('#feed-empty');
+
+  let state = defaultState();
+  let draftRoute = [];
+  let selectedPosition = null;
+  let unlocked = false;
+  let accessCode = '';
+
+  function defaultState() {
+    return {
+      status: 'preparation',
+      started_at: null,
+      finished_at: null,
+      position: null,
+      route: [],
+      events: [],
+    };
+  }
+
+  function key(q, r) {
+    return `${q},${r}`;
+  }
+
+  function svgNode(name, attributes = {}) {
+    const element = document.createElementNS(namespace, name);
+    for (const [attribute, value] of Object.entries(attributes)) {
+      element.setAttribute(attribute, String(value));
+    }
+    return element;
+  }
+
+  function makePolygon(hex) {
+    const points = hex.corners
+      .map((point) => `${point.x + offsetX},${point.y + offsetY}`)
+      .join(' ');
+    return svgNode('polygon', {
+      points,
+      class: 'hex-tile',
+      tabindex: '0',
+      role: 'button',
+      'data-q': hex.q,
+      'data-r': hex.r,
+      'aria-label': `Tuile ${hex.q}/${hex.r}`,
+    });
+  }
+
+  for (const hex of hexes) {
+    const identifier = key(hex.q, hex.r);
+    const mainPolygon = makePolygon(hex);
+    const adminPolygon = makePolygon(hex);
+    mainHexLayer.append(mainPolygon);
+    adminHexLayer.append(adminPolygon);
+    tiles.set(identifier, hex);
+    mainTiles.set(identifier, mainPolygon);
+    adminTiles.set(identifier, adminPolygon);
+  }
+
+  function adjacent(first, second) {
+    return Math.max(
+      Math.abs(first.q - second.q),
+      Math.abs(first.r - second.r),
+      Math.abs((first.q + first.r) - (second.q + second.r)),
+    ) === 1;
+  }
+
+  function drawRoute(layer, route) {
+    layer.replaceChildren();
+    const points = route
+      .map((tile) => tiles.get(key(tile.q, tile.r)))
+      .filter(Boolean)
+      .map((hex) => `${hex.x + offsetX},${hex.y + offsetY}`);
+    if (points.length > 1) {
+      layer.append(svgNode('polyline', { points: points.join(' '), class: 'route-line' }));
+    }
+  }
+
+  function drawPosition(layer, position) {
+    layer.replaceChildren();
+    if (!position) return;
+    const hex = tiles.get(key(position.q, position.r));
+    if (hex) {
+      layer.append(svgNode('circle', {
+        cx: hex.x + offsetX,
+        cy: hex.y + offsetY,
+        r: 12,
+        class: 'current-pulse',
+      }));
+    }
+  }
+
+  function formatDateTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date inconnue';
+    return date.toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  function renderFeed() {
+    feedList.replaceChildren();
+    for (const entry of state.events || []) {
+      const item = document.createElement('li');
+      const header = document.createElement('div');
+      const time = document.createElement('time');
+      const coordinates = document.createElement('span');
+      const title = document.createElement('h3');
+      const issuer = document.createElement('p');
+      const message = document.createElement('p');
+
+      header.className = 'eva-feed-meta';
+      time.dateTime = entry.created_at || '';
+      time.textContent = formatDateTime(entry.created_at);
+      coordinates.className = 'feed-coord';
+      coordinates.textContent = `Position ${entry.q}/${entry.r}`;
+      title.className = 'eva-feed-title';
+      title.textContent = entry.title || 'Mise à jour de position';
+      issuer.className = 'eva-feed-issuer';
+      issuer.textContent = entry.issuer || 'Cellule Les Crackathons';
+      message.className = 'eva-feed-message';
+      message.textContent = entry.message || '';
+
+      header.append(time, coordinates);
+      item.append(header, title, issuer, message);
+      feedList.append(item);
+    }
+    feedEmpty.hidden = feedList.children.length > 0;
+  }
+
+  function renderMap() {
+    const savedRoute = state.route || [];
+    for (const [identifier, polygon] of mainTiles) {
+      const [q, r] = identifier.split(',').map(Number);
+      polygon.classList.toggle('is-route', savedRoute.some((tile) => tile.q === q && tile.r === r));
+      polygon.classList.toggle('is-current', Boolean(state.position && state.position.q === q && state.position.r === r));
+      polygon.classList.toggle('is-visited', (state.events || []).some((event) => event.q === q && event.r === r));
+    }
+    for (const [identifier, polygon] of adminTiles) {
+      const [q, r] = identifier.split(',').map(Number);
+      polygon.classList.toggle('is-route', savedRoute.some((tile) => tile.q === q && tile.r === r));
+      polygon.classList.toggle('is-draft', draftRoute.some((tile) => tile.q === q && tile.r === r));
+      polygon.classList.toggle('is-current', Boolean(state.position && state.position.q === q && state.position.r === r));
+      polygon.classList.toggle('is-selected', Boolean(selectedPosition && selectedPosition.q === q && selectedPosition.r === r));
+      polygon.classList.toggle('is-selectable', unlocked);
+    }
+
+    drawRoute(mainRouteLayer, savedRoute);
+    drawRoute(adminRouteLayer, savedRoute.length ? savedRoute : draftRoute);
+    drawPosition(mainMarkerLayer, state.position);
+    drawPosition(adminMarkerLayer, state.position);
+  }
+
+  function render() {
+    const labels = {
+      preparation: 'EVA EN PRÉPARATION',
+      en_cours: 'EVA EN COURS',
+      terminee: 'EVA TERMINÉE',
+    };
+    const label = labels[state.status] || labels.preparation;
+    status.querySelector('span').textContent = localMode ? `MODE LOCAL · ${label}` : label;
+    status.className = `eva-status ${state.status}${localMode ? ' local' : ''}`;
+
+    const hasRoute = state.route.length > 0;
+    routeEditor.hidden = hasRoute;
+    positionEditor.hidden = !hasRoute;
+    saveRouteButton.disabled = draftRoute.length === 0;
+    const canChangePosition = hasRoute && state.status !== 'terminee';
+    const samePosition = selectedPosition && state.position
+      && selectedPosition.q === state.position.q
+      && selectedPosition.r === state.position.r;
+    showPositionFormButton.disabled = !canChangePosition || !selectedPosition || samePosition;
+    if (selectedPosition) {
+      document.querySelector('#selected-position').textContent =
+        `Nouvelle position sélectionnée : ${selectedPosition.q}/${selectedPosition.r}`;
+    } else {
+      document.querySelector('#selected-position').textContent = state.position
+        ? `Position actuelle : ${state.position.q}/${state.position.r}`
+        : 'Aucune nouvelle position sélectionnée.';
+    }
+    renderFeed();
+    renderMap();
+  }
+
+  function readLocalState() {
+    const saved = window.localStorage.getItem(localStorageKey);
+    if (!saved) return defaultState();
+    const parsed = JSON.parse(saved);
+    if (!parsed || !Array.isArray(parsed.route) || !Array.isArray(parsed.events)) {
+      throw new Error('Les données EVA locales sont invalides.');
+    }
+    return { ...defaultState(), ...parsed };
+  }
+
+  function saveLocalState() {
+    window.localStorage.setItem(localStorageKey, JSON.stringify(state));
+  }
+
+  async function load() {
+    if (localMode) {
+      try {
+        state = readLocalState();
+        render();
+      } catch (error) {
+        status.querySelector('span').textContent = error.message || 'DONNÉES LOCALES INDISPONIBLES';
+      }
+      return;
+    }
+
+    try {
+      const response = await fetch('carte.php', { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.erreur || 'Base indisponible.');
+      state = data;
+      render();
+    } catch (error) {
+      status.querySelector('span').textContent = error.message || 'BASE INDISPONIBLE';
+      status.className = 'eva-status indisponible';
+    }
+  }
+
+  function validateLocalRoute(value) {
+    let route;
+    try {
+      route = JSON.parse(value);
+    } catch {
+      throw new Error('Le tracé est illisible.');
+    }
+    if (!Array.isArray(route) || route.length === 0 || route.length > 96) {
+      throw new Error('Le parcours doit contenir entre 1 et 96 tuiles.');
+    }
+    for (let index = 0; index < route.length; index += 1) {
+      const tile = route[index];
+      if (!Number.isInteger(tile.q) || !Number.isInteger(tile.r) || !tiles.has(key(tile.q, tile.r))) {
+        throw new Error('Le tracé contient une tuile invalide.');
+      }
+      if (index > 0 && !adjacent(route[index - 1], tile)) {
+        throw new Error('Chaque étape doit être voisine de la précédente.');
+      }
+    }
+    return route;
+  }
+
+  function postLocal(action, fields) {
+    if (!unlocked || accessCode !== 'local') throw new Error('Accès cellule requis.');
+    if (action === 'verifier') return { ok: true };
+
+    if (action === 'route') {
+      if (state.route.length || state.status !== 'preparation') {
+        throw new Error('Le parcours a déjà été validé et ne peut plus être modifié.');
+      }
+      state.route = validateLocalRoute(fields.route);
+      state.position = { ...state.route[0] };
+      state.status = 'en_cours';
+      state.started_at = new Date().toISOString();
+      saveLocalState();
+      return { ok: true };
+    }
+
+    if (action === 'position') {
+      if (!state.route.length || state.status === 'terminee') {
+        throw new Error('Aucun parcours actif ne permet de modifier la position.');
+      }
+      const q = Number(fields.q);
+      const r = Number(fields.r);
+      const date = new Date(fields.created_at);
+      const title = String(fields.title || '').trim();
+      const issuer = String(fields.issuer || '').trim();
+      const message = String(fields.message || '').trim();
+      if (!tiles.has(key(q, r)) || !Number.isInteger(q) || !Number.isInteger(r)) {
+        throw new Error('La position sélectionnée est invalide.');
+      }
+      if (Number.isNaN(date.getTime()) || !title || !issuer || !message) {
+        throw new Error('Renseignez la date, le titre, l’émetteur et le texte.');
+      }
+      const entry = { q, r, title, issuer, message, created_at: date.toISOString() };
+      state.position = { q, r };
+      state.events.unshift(entry);
+      state.events = state.events.slice(0, 100);
+      saveLocalState();
+      return { ok: true };
+    }
+
+    throw new Error('Action locale inconnue.');
+  }
+
+  async function post(action, fields = {}) {
+    if (localMode) return postLocal(action, fields);
+    const body = new URLSearchParams({ action, code: accessCode, ...fields });
+    const response = await fetch('carte.php', { method: 'POST', body });
+    const data = await response.json().catch(() => ({ erreur: 'Réponse du serveur illisible.' }));
+    if (!response.ok) throw new Error(data.erreur || 'Erreur serveur.');
+    return data;
+  }
+
+  function updateCoordinates(q, r) {
+    const label = `COORD. ${q}/${r}`;
+    mapCoords.textContent = label;
+    editorCoords.textContent = `Tuile ${q}/${r}`;
+  }
+
+  function chooseTile(q, r) {
+    updateCoordinates(q, r);
+    if (!unlocked) return;
+
+    if (state.route.length === 0) {
+      const tile = { q, r };
+      const existingIndex = draftRoute.findIndex((step) => step.q === q && step.r === r);
+      if (existingIndex >= 0) {
+        draftRoute = draftRoute.slice(0, existingIndex);
+      } else if (draftRoute.length === 0 || adjacent(draftRoute[draftRoute.length - 1], tile)) {
+        if (draftRoute.length >= 96) {
+          routeMessage.textContent = 'Le parcours ne peut pas dépasser 96 tuiles.';
+          routeMessage.classList.add('err');
+          return;
+        }
+        draftRoute.push(tile);
+      } else {
+        routeMessage.textContent = 'Choisissez une tuile voisine de la dernière étape.';
+        routeMessage.classList.add('err');
+        return;
+      }
+      routeMessage.textContent = '';
+      routeMessage.classList.remove('err');
+    } else {
+      selectedPosition = { q, r };
+      positionForm.hidden = true;
+      showPositionFormButton.hidden = false;
+      positionMessage.textContent = '';
+    }
+    render();
+  }
+
+  function openAdminDialog() {
+    selectedPosition = null;
+    positionForm.hidden = true;
+    showPositionFormButton.hidden = false;
+    routeMessage.textContent = '';
+    positionMessage.textContent = '';
+    load().then(() => {
+      render();
+      adminDialog.showModal();
+    });
+  }
+
+  function localDateTimeValue() {
+    const date = new Date();
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  function showAccessError(message) {
+    accessMessage.textContent = message;
+    accessMessage.classList.add('err');
+    accessInput.focus();
+  }
+
+  mainHexLayer.addEventListener('pointerover', (event) => {
+    const polygon = event.target.closest('.hex-tile');
+    if (polygon) updateCoordinates(Number(polygon.dataset.q), Number(polygon.dataset.r));
+  });
+  adminHexLayer.addEventListener('pointerover', (event) => {
+    const polygon = event.target.closest('.hex-tile');
+    if (polygon) updateCoordinates(Number(polygon.dataset.q), Number(polygon.dataset.r));
+  });
+  adminHexLayer.addEventListener('click', (event) => {
+    const polygon = event.target.closest('.hex-tile');
+    if (polygon) chooseTile(Number(polygon.dataset.q), Number(polygon.dataset.r));
+  });
+  adminHexLayer.addEventListener('keydown', (event) => {
+    const polygon = event.target.closest('.hex-tile');
+    if (polygon && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      chooseTile(Number(polygon.dataset.q), Number(polygon.dataset.r));
+    }
+  });
+
   unlockButton.addEventListener('click', () => {
     if (unlocked) {
-      adminTools.hidden = !adminTools.hidden;
-      unlockButton.setAttribute('aria-expanded', String(!adminTools.hidden));
+      openAdminDialog();
       return;
     }
     accessForm.reset();
     accessMessage.textContent = '';
-    accessMessage.classList.remove('error');
+    accessMessage.classList.remove('err');
     accessDialog.showModal();
     accessInput.focus();
   });
-  accessForm.addEventListener('submit', async event => {
+
+  accessForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const submittedCode = accessInput.value.trim();
     const submitButton = document.querySelector('#submit-access');
-    accessCode = accessInput.value.trim();
-    accessMessage.textContent = 'Vérification du code…';
-    accessMessage.classList.remove('error');
     submitButton.disabled = true;
+    accessMessage.textContent = 'Vérification du code…';
+    accessMessage.classList.remove('err');
+
     try {
-      await post('verifier');
-      unlocked = true;
+      if (localMode) {
+        if (submittedCode !== 'local') throw new Error('Code d’accès incorrect.');
+        accessCode = 'local';
+        unlocked = true;
+      } else {
+        accessCode = submittedCode;
+        await post('verifier');
+        unlocked = true;
+      }
       accessDialog.close();
-      adminTools.hidden = false;
-      unlockButton.textContent = 'Contrôles EVA';
+      unlockButton.textContent = 'Panneau d’administration';
       unlockButton.setAttribute('aria-expanded', 'true');
-      await load();
+      openAdminDialog();
     } catch (error) {
       accessCode = '';
-      accessMessage.textContent = error.message;
-      accessMessage.classList.add('error');
-      accessInput.focus();
+      showAccessError(error.message);
     } finally {
       submitButton.disabled = false;
     }
   });
-  document.querySelectorAll('[data-close-access]').forEach(button => button.addEventListener('click', () => accessDialog.close()));
-  accessDialog.addEventListener('click', event => { if (event.target === accessDialog) accessDialog.close(); });
-  document.querySelector('#hide-admin-tools').addEventListener('click', () => {
-    adminTools.hidden = true;
-    unlockButton.setAttribute('aria-expanded', 'false');
+
+  document.querySelectorAll('[data-close-access]').forEach((button) => {
+    button.addEventListener('click', () => accessDialog.close());
   });
-  document.querySelector('#route-mode').addEventListener('click',()=>setMode('route'));
-  document.querySelector('#position-mode').addEventListener('click',()=>setMode('position'));
-  document.querySelector('#save-route').addEventListener('click',async()=>{try{await post('route',{route:JSON.stringify(draftRoute)});await load();document.querySelector('#admin-message').textContent='Parcours enregistré.';}catch(e){document.querySelector('#admin-message').textContent=e.message;}});
-  document.querySelector('#launch-eva').addEventListener('click',async()=>{try{await post('launch');await load();}catch(e){document.querySelector('#admin-message').textContent=e.message;}});
-  document.querySelector('#finish-eva').addEventListener('click',async()=>{try{await post('finish');await load();}catch(e){document.querySelector('#admin-message').textContent=e.message;}});
-  load(); setInterval(load, 15000);
+  accessDialog.addEventListener('click', (event) => {
+    if (event.target === accessDialog) accessDialog.close();
+  });
+  document.querySelector('#close-admin-dialog').addEventListener('click', () => adminDialog.close());
+  adminDialog.addEventListener('click', (event) => {
+    if (event.target === adminDialog) adminDialog.close();
+  });
+
+  saveRouteButton.addEventListener('click', async () => {
+    saveRouteButton.disabled = true;
+    routeMessage.textContent = 'Enregistrement du parcours…';
+    routeMessage.classList.remove('err');
+    try {
+      await post('route', { route: JSON.stringify(draftRoute) });
+      draftRoute = [];
+      selectedPosition = null;
+      await load();
+    } catch (error) {
+      routeMessage.textContent = error.message;
+      routeMessage.classList.add('err');
+    } finally {
+      saveRouteButton.disabled = draftRoute.length === 0;
+    }
+  });
+
+  showPositionFormButton.addEventListener('click', () => {
+    if (!selectedPosition) return;
+    positionForm.reset();
+    positionDate.value = localDateTimeValue().slice(0, 10);
+    positionTime.value = localDateTimeValue().slice(11, 16);
+    positionIssuer.value = 'Cellule Les Crackathons';
+    positionMessage.textContent = '';
+    positionMessage.classList.remove('err');
+    positionForm.hidden = false;
+    showPositionFormButton.hidden = true;
+    positionTitle.focus();
+  });
+
+  document.querySelector('#cancel-position').addEventListener('click', () => {
+    positionForm.reset();
+    positionForm.hidden = true;
+    showPositionFormButton.hidden = false;
+    positionMessage.textContent = '';
+  });
+
+  positionForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!selectedPosition) {
+      positionMessage.textContent = 'Sélectionnez une nouvelle tuile sur la grille.';
+      positionMessage.classList.add('err');
+      return;
+    }
+
+    const date = new Date(`${positionDate.value}T${positionTime.value}`);
+    if (Number.isNaN(date.getTime())) {
+      positionMessage.textContent = 'La date ou l’heure est invalide.';
+      positionMessage.classList.add('err');
+      return;
+    }
+
+    const submitButton = document.querySelector('#save-position');
+    submitButton.disabled = true;
+    positionMessage.textContent = 'Enregistrement de la position…';
+    positionMessage.classList.remove('err');
+    try {
+      await post('position', {
+        q: selectedPosition.q,
+        r: selectedPosition.r,
+        title: positionTitle.value.trim(),
+        issuer: positionIssuer.value.trim(),
+        message: positionText.value.trim(),
+        created_at: date.toISOString(),
+      });
+      await load();
+      selectedPosition = null;
+      positionForm.reset();
+      positionForm.hidden = true;
+      showPositionFormButton.hidden = false;
+      positionMessage.textContent = 'Position publiée dans le journal.';
+      render();
+    } catch (error) {
+      positionMessage.textContent = error.message;
+      positionMessage.classList.add('err');
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  load();
+  window.setInterval(load, 15000);
 }

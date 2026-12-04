@@ -20,8 +20,33 @@ CREATE TABLE IF NOT EXISTS eva_events (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   q SMALLINT NOT NULL,
   r SMALLINT NOT NULL,
+  title VARCHAR(140) NULL,
+  issuer VARCHAR(80) NULL,
   message VARCHAR(1000) NULL,
   created_at DATETIME NOT NULL,
   INDEX idx_eva_events_created (created_at,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET @eva_add_title = (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE eva_events ADD COLUMN title VARCHAR(140) NULL AFTER r',
+    'SELECT 1')
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'eva_events' AND COLUMN_NAME = 'title'
+);
+PREPARE eva_stmt FROM @eva_add_title;
+EXECUTE eva_stmt;
+DEALLOCATE PREPARE eva_stmt;
+
+SET @eva_add_issuer = (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE eva_events ADD COLUMN issuer VARCHAR(80) NULL AFTER title',
+    'SELECT 1')
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'eva_events' AND COLUMN_NAME = 'issuer'
+);
+PREPARE eva_stmt FROM @eva_add_issuer;
+EXECUTE eva_stmt;
+DEALLOCATE PREPARE eva_stmt;
+
 INSERT IGNORE INTO eva_state (id,status) VALUES (1,'preparation');
