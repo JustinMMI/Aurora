@@ -110,8 +110,7 @@ function configureHeader(header, page) {
   };
   Object.entries(links).forEach(([key, href]) => {
     const link = header.querySelector(`[data-header-link="${key}"]`);
-    if (!link) throw new Error(`Shared header is missing its ${key} link.`);
-    link.setAttribute("href", href);
+    if (link) link.setAttribute("href", href);
   });
 
   const logo = header.querySelector("[data-header-logo]");
@@ -119,7 +118,7 @@ function configureHeader(header, page) {
   logo.setAttribute("src", `${route.base}assets/logo.png`);
 
   if (route.current) {
-    header.querySelector(`[data-header-link="${route.current}"]`).setAttribute("aria-current", "page");
+    header.querySelector(`[data-header-link="${route.current}"]`)?.setAttribute("aria-current", "page");
   }
 }
 

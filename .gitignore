@@ -406,3 +406,4 @@ FodyWeavers.xsd
 !/carte-de-suivi/migration.sql
 !/decouverte/migration.sql
 !/missions/alert-banner.sql
+!/bdd.sql

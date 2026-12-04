@@ -40,9 +40,11 @@ function compter(element, cible) {
 }
 
 function afficherChiffres(mission) {
-  const maj = document.getElementById("maj");
-  maj.textContent = formatDate(mission.miseAJour);
-  maj.setAttribute("datetime", mission.miseAJour);
+  if (mission.miseAJour) {
+    const maj = document.getElementById("maj");
+    maj.textContent = formatDate(mission.miseAJour);
+    maj.setAttribute("datetime", mission.miseAJour);
+  }
 
   const grille = document.getElementById("chiffres");
   mission.chiffres.forEach((chiffre) => {
@@ -190,14 +192,20 @@ function afficherEVA(eva) {
 
 dessinerGrille();
 
-fetch("mission.json", { cache: "no-store" })
-  .then((reponse) => reponse.json())
+fetch("tableau.php", { cache: "no-store" })
+  .then((reponse) => {
+    if (!reponse.ok) throw new Error(reponse.status);
+    return reponse.json();
+  })
   .then((mission) => {
     afficherChiffres(mission);
     afficherChronologie(mission);
     afficherPoints(mission);
   })
-  .catch((erreur) => console.error("mission.json illisible.", erreur));
+  .catch((erreur) => {
+    console.error("Données du tableau de bord indisponibles.", erreur);
+    document.getElementById("chiffres").textContent = "Les données de la mission sont momentanément indisponibles.";
+  });
 
 lireEVA()
   .then(afficherEVA)
