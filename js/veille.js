@@ -45,6 +45,8 @@
 
   function rendreBandeau(alerte) {
     const e = etat(alerte);
+    // Une alerte rendue publique n'a plus sa place dans le ruban : on le retire
+    bandeau.hidden = !!alerte && e.niveau === "public";
     bandeau.dataset.etat = e.etat;
     bandeau.dataset.niveau = e.niveau;
     bandeau.innerHTML = `
@@ -138,6 +140,11 @@
       const json = await rep.json().catch(() => ({}));
       if (rep.status === 403) { try { sessionStorage.removeItem("cca-code"); } catch {} }
       if (!rep.ok) throw new Error(json.erreur || "Erreur serveur.");
+      // Passée en public : on envoie vers la fiche du rapport
+      if (b.dataset.veilleNiveau === "public") {
+        location.href = RAPPORTS + "#" + encodeURIComponent(b.dataset.ref);
+        return;
+      }
       await actualiser();
     } catch (err) {
       if (msg) { msg.textContent = "> " + err.message; msg.className = "form-msg mono err"; }
@@ -163,4 +170,6 @@
 
   actualiser();
   setInterval(actualiser, ACTUALISATION);
+  // La page des rapports prévient quand le niveau d'une alerte change
+  addEventListener("veille:actualiser", actualiser);
 })();

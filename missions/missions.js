@@ -505,6 +505,7 @@ $("#doc").addEventListener("click", async (e) => {
   try {
     await envoyer(donnees);
     await charger();
+    dispatchEvent(new Event("veille:actualiser")); // met le ruban à jour tout de suite
     ouvrirRapport(b.dataset.ref);
   } catch (err) {
     message(msg, err.message, true);
@@ -572,4 +573,8 @@ document.querySelectorAll(".doc-dialog").forEach((d) => d.addEventListener("clic
 })();
 
 majVerrou();
-charger();
+// missions.html#INC-0010 : ouvre directement la fiche du rapport
+charger().then(() => {
+  const ref = decodeURIComponent(location.hash.slice(1));
+  if (ref) ouvrirRapport(ref);
+});

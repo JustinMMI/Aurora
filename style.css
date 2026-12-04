@@ -400,6 +400,7 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   transition: background .3s;
 }
 .veille-bandeau:empty { visibility: hidden; }
+.veille-bandeau[hidden] { display: none; }
 .veille-bandeau > * { flex-shrink: 0; white-space: nowrap; }
 .veille-bandeau:hover { background: rgba(16, 24, 82, .95); }
 .veille-bandeau[data-etat="alerte"] {
