@@ -104,7 +104,13 @@ CREW.forEach((m) => {
     const on = b.classList.toggle("flipped");
     b.setAttribute("aria-pressed", on);
   });
-  crewEl.appendChild(b);
+  const bloc = document.createElement("div");
+  bloc.className = "membre-bloc";
+  const statut = document.createElement("div");
+  statut.className = "statut-carte";
+  statut.dataset.statutId = m.image.replace(".png", "");
+  bloc.append(b, statut);
+  crewEl.appendChild(bloc);
 });
 
 const CATEGORIES_TRANSMISSIONS = [

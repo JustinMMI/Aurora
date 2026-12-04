@@ -1,0 +1,59 @@
+{
+  "miseAJour": "2079-12-04T06:00",
+  "equipage": [
+    {
+      "id": "ripley",
+      "nom": "Cdt. E. Ripley",
+      "role": "Commandante",
+      "vie": "vivant",
+      "statut": "communication",
+      "dernierSigneDeVie": "2079-12-04T05:58",
+      "message": "Merci pour tous vos messages. Tout va bien à bord."
+    },
+    {
+      "id": "patel",
+      "nom": "Dr. S. Patel",
+      "role": "Scientifique",
+      "vie": "vivant",
+      "statut": "mission",
+      "dernierSigneDeVie": "2079-12-04T05:41",
+      "message": ""
+    },
+    {
+      "id": "laurent",
+      "nom": "Lt. A. Laurent",
+      "role": "Pilote EVA",
+      "vie": "vivant",
+      "statut": "eva",
+      "dernierSigneDeVie": "2079-12-04T05:55",
+      "message": ""
+    },
+    {
+      "id": "wong",
+      "nom": "Spc. T. Wong",
+      "role": "Ingénieure",
+      "vie": "vivant",
+      "statut": "mission",
+      "dernierSigneDeVie": "2079-12-04T05:47",
+      "message": ""
+    },
+    {
+      "id": "silva",
+      "nom": "Dr. E. Silva",
+      "role": "Médecin",
+      "vie": "vivant",
+      "statut": "repos",
+      "dernierSigneDeVie": "2079-12-04T05:20",
+      "message": ""
+    },
+    {
+      "id": "davis",
+      "nom": "Spc. N. Davis",
+      "role": "Communications",
+      "vie": "vivant",
+      "statut": "communication",
+      "dernierSigneDeVie": "2079-12-04T05:59",
+      "message": "Une pensée pour nos familles. À très vite."
+    }
+  ]
+}
