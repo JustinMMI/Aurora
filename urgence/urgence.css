@@ -1,0 +1,187 @@
+
+.crise {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.crise h1 { font-size: 3rem; margin-bottom: 1rem; }
+.crise h2 { font-size: 2.2rem; margin-bottom: .5rem; }
+.crise h3 { font-size: 1.5rem; margin-bottom: .3rem; }
+.crise p { margin-bottom: .8rem; }
+
+.crise-etiquette { color: #ff8a93; font-size: .8rem; }
+
+.crise-maj,
+.crise-heure { font-size: .75rem; color: var(--muted); }
+
+.crise-resume {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.crise-case {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.crise-case span { display: block; font-size: .75rem; color: var(--muted); }
+.crise-case b { font-size: 1.2rem; }
+.vert { color: #7ee2a8; }
+.orange { color: #ffb86b; }
+
+.crise-sommaire {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 1.1rem;
+}
+.crise-sommaire a { color: var(--primary); text-decoration: underline; }
+
+.crise-bloc {
+  padding-top: 3rem;
+  scroll-margin-top: 100px;
+}
+
+.crise-communique {
+  padding: 1.5rem;
+  border-left: 4px solid var(--primary);
+  background: var(--panel);
+}
+.crise-signature { font-style: italic; color: var(--muted); }
+
+.crise-rumeur {
+  position: relative; /* pour placer le tampon dans le coin */
+  padding: 1.2rem 8rem 1.2rem 1.2rem; /* place à droite pour le tampon */
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* Le tampon VRAI / FAUX (même style que les rapports officiels) */
+.crise-tampon {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  transform: rotate(-8deg); /* légèrement penché, comme un vrai tampon */
+  padding: .3rem .9rem;
+  font: 700 .85rem "JetBrains Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border: 3px double currentColor; /* double bordure de la couleur du texte */
+  border-radius: 4px;
+}
+.crise-tampon.faux { color: #ff6b7a; }
+.crise-tampon.vrai { color: #7ee2a8; }
+
+.crise-preuves { list-style: none; }
+.crise-preuves li {
+  padding: 1.2rem;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.crise-lien { color: var(--primary); text-decoration: underline; }
+
+.crise-video {
+  width: 100%;
+  margin: 1rem 0;
+  border-radius: 8px;
+  background: #000;
+}
+
+.crise-transcription,
+.crise-question {
+  padding: 1rem;
+  margin-top: .8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.crise-transcription summary,
+.crise-question summary { cursor: pointer; font-weight: bold; }
+.crise-transcription p,
+.crise-question p { margin-top: .8rem; color: var(--muted); }
+.crise-question a { color: var(--primary); text-decoration: underline; }
+
+@media (max-width: 700px) {
+  .crise h1 { font-size: 2.2rem; }
+  .crise-resume { grid-template-columns: 1fr; }
+  /* Sur téléphone, le tampon passe au-dessus du texte */
+  .crise-rumeur { padding-right: 1.2rem; }
+  .crise-tampon { position: static; display: inline-block; margin-bottom: .8rem; }
+}
+
+/* ===== Bouton « Voir le dossier complet » ===== */
+.crise-ouvrir {
+  margin-top: .5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 1.1rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Astuce : ce bloc invisible couvre toute la carte, donc on peut cliquer n'importe où dessus */
+.crise-ouvrir::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.crise-rumeur:hover { border-color: var(--primary); }
+
+/* ===== La fenêtre du dossier (popover) ===== */
+.crise-dossier {
+  width: min(820px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto; /* on peut faire défiler si le dossier est long */
+  margin: auto; /* centrée dans l'écran */
+  padding: 2rem;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--primary);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 1.15rem;
+}
+/* Le fond assombri derrière la fenêtre */
+.crise-dossier::backdrop { background: rgba(0, 6, 35, .85); }
+
+/* Haut de la fenêtre : titre, tampon, croix */
+.dossier-entete {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.dossier-entete div { flex: 1; }
+.dossier-org { font-size: .7rem; color: var(--muted); margin-bottom: .3rem; }
+.dossier-entete h2 { font-size: 2rem; line-height: 1.1; }
+.dossier-entete .crise-tampon { position: static; margin-top: .5rem; } /* ici le tampon n'est plus dans un coin */
+.dossier-fermer {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.dossier-fermer:hover { color: var(--text); }
+
+/* Chaque partie du dossier */
+.crise-dossier section { padding-top: 1.5rem; }
+.crise-dossier h3 { font-size: 1.6rem; margin-bottom: .3rem; }
+.crise-dossier h4 { font-size: 1.25rem; font-family: "Bebas Neue", sans-serif; font-weight: 400; }
+.crise-dossier p { margin-bottom: .6rem; }
+
+@media (max-width: 700px) {
+  .crise-dossier { padding: 1.2rem; }
+  .dossier-entete { flex-wrap: wrap; }
+  .dossier-entete h2 { font-size: 1.6rem; }
+}

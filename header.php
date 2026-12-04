@@ -13,7 +13,7 @@
     <a href="#" data-header-link="discovery">Découverte NOVA</a>
     <a href="#" data-header-link="about">À propos</a>
     <a href="#" class="btn btn-sm" data-header-link="reports">Rapports Officiels</a>
-    <button class="btn btn-sm admin-auth" type="button" data-admin-auth>Accès cellule</button>
+    <button class="admin-auth" type="button" data-admin-auth>Accès cellule</button>
   </nav>
   <dialog class="shared-auth-dialog doc-dialog dialog-code" data-auth-dialog aria-labelledby="shared-auth-title">
     <form class="shared-auth-card doc" data-auth-form>

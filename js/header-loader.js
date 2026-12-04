@@ -49,6 +49,8 @@ function bindAdminAuth(header) {
     openLogin();
   });
   window.addEventListener("cca:request-auth", openLogin);
+  // On sort le bouton du menu pour le placer en bas à gauche de l'écran (voir style.css)
+  document.body.appendChild(button);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const code=codeInput.value.trim();if(!code)return;

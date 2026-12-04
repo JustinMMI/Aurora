@@ -280,15 +280,12 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
   .menu { gap: .85rem; font-size: 1rem; }
   .logo { font-size: 1.15rem; }
   .logo small { font-size: .68rem; }
-  .admin-auth { padding: .45rem .7rem; font-size: .9rem; white-space: nowrap; }
 }
 @media (min-width: 721px) and (max-width: 900px) {
   .burger { display: block; }
   .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 1.2rem; background: rgba(0, 11, 65, .96); padding: 1.5rem; border-bottom: 1px solid var(--line); transform: translateY(-10px); opacity: 0; pointer-events: none; transition: .25s; }
   .menu.open { transform: none; opacity: 1; pointer-events: auto; }
 }
-.menu .admin-auth { font: 600 .78rem "JetBrains Mono", monospace; letter-spacing: .03em; white-space: nowrap; }
-.menu .admin-auth:hover { color: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
@@ -466,3 +463,23 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); line-height: 1.15; margin-bottom: 
 .shared-auth-card [data-auth-submit]:disabled { opacity: .6; cursor: wait; }
 
 .nav .shared-auth-dialog { position: fixed; }
+
+/* Bannière d'urgence (page d'accueil) : mène au centre de crise */
+.banniere-urgence {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem 1rem;
+  padding: .8rem 1rem;
+  background: #5c1016; border-bottom: 1px solid #ff8a93;
+  color: #fff; font-size: 1.1rem; text-align: center;
+}
+.banniere-urgence .mono { font-size: .8rem; font-weight: 600; color: #ffd2d6; }
+.banniere-urgence span:nth-child(2) { text-decoration: underline; }
+
+/* Bouton « Accès cellule » : discret, en bas à gauche de l'écran */
+.admin-auth {
+  position: fixed; left: 1rem; bottom: 1rem; z-index: 40;
+  padding: .3rem .6rem; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: var(--muted); opacity: .45; cursor: pointer;
+  font: .7rem "JetBrains Mono", monospace; letter-spacing: .03em;
+}
+.admin-auth:hover,
+.admin-auth:focus-visible { opacity: 1; border-color: var(--line); }
