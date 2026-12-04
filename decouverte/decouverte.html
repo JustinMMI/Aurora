@@ -183,13 +183,22 @@
           </section>
           <form id="update-form">
             <h3>Créer une mise à jour</h3>
-            <label>Catégorie<select name="category"><option>Observation</option><option>Mesure</option><option>Communication officielle</option><option>Protocole NOVA</option></select></label>
+            <input type="hidden" name="draft_id">
+            <label>Catégorie<input name="category" list="category-suggestions" value="Observation" required>
+              <datalist id="category-suggestions">
+                <option value="Observation"></option>
+                <option value="Mesure"></option>
+                <option value="Communication officielle"></option>
+                <option value="Protocole NOVA"></option>
+              </datalist>
+            </label>
             <label>Titre<input name="title" required maxlength="180"></label>
             <label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label>
             <p class="admin-message" id="admin-message" role="status"></p>
             <div class="form-actions">
               <button type="button" id="save-draft">Enregistrer comme brouillon</button>
               <button type="submit">Publier la mise à jour</button>
+              <button type="button" id="cancel-draft-edit" hidden>Annuler la modification</button>
             </div>
           </form>
           <div class="drafts">

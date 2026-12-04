@@ -272,6 +272,12 @@
   flex: none;
 }
 
+#admin-panel .draft-actions {
+  display: flex;
+  gap: .5rem;
+  flex: none;
+}
+
 #admin-panel .faq-actions button:last-child {
   border-color: #c0262d;
   background: #fff;

@@ -29,7 +29,25 @@ async function post(action,fields={}){
     if(action==='drafts')return{drafts:data.drafts};
     if(action==='faq_save'){const terms=localForbidden(`${fields.question}\n${fields.answer}`);if(terms.length)throw Object.assign(new Error('Enregistrement bloqué : retire les termes interdits.'),{terms});const id=Number(fields.id);if(id){const item=data.faq.find(x=>x.id===id);if(!item)throw new Error('FAQ introuvable.');Object.assign(item,{question:fields.question,answer:fields.answer,sort_order:Number(fields.sort_order)});}else data.faq.push({id:data.nextId++,question:fields.question,answer:fields.answer,sort_order:Number(fields.sort_order)});localSave(data);return{ok:true};}
     if(action==='faq_delete'){data.faq=data.faq.filter(x=>x.id!==Number(fields.id));localSave(data);return{ok:true};}
-    if(action==='save'||action==='publish'){const item={id:data.nextId++,title:fields.title,body:fields.body,category:fields.category,created_at:new Date().toISOString(),published_at:action==='publish'?new Date().toISOString():null};if(action==='publish'){const terms=localForbidden(`${item.title}\n${item.body}`);if(terms.length)throw Object.assign(new Error('Publication bloquée : retire les termes interdits.'),{terms});data.updates.unshift(item);}else data.drafts.unshift(item);localSave(data);return{ok:true};}
+    if(action==='save'||action==='publish'){
+      const draftId=Number(fields.draft_id)||0;
+      const existing=draftId?data.drafts.find(item=>item.id===draftId):null;
+      if(draftId&&!existing)throw new Error('Brouillon introuvable.');
+      const item=existing||{id:data.nextId++,created_at:new Date().toISOString()};
+      Object.assign(item,{title:fields.title,body:fields.body,category:fields.category});
+      if(action==='publish'){
+        const terms=localForbidden(`${item.title}\n${item.body}`);
+        if(terms.length)throw Object.assign(new Error('Publication bloquée : retire les termes interdits.'),{terms});
+        item.published_at=new Date().toISOString();
+        data.drafts=data.drafts.filter(draft=>draft.id!==item.id);
+        data.updates.unshift(item);
+      }else if(!existing){
+        item.published_at=null;
+        data.drafts.unshift(item);
+      }
+      localSave(data);
+      return{ok:true};
+    }
     if(action==='publish_draft'){const draft=data.drafts.find(x=>x.id===Number(fields.id));if(!draft)throw new Error('Brouillon introuvable.');const terms=localForbidden(`${draft.title}\n${draft.body}`);if(terms.length)throw Object.assign(new Error('Publication bloquée : corrige le brouillon.'),{terms});draft.published_at=new Date().toISOString();data.updates.unshift(draft);data.drafts=data.drafts.filter(x=>x.id!==draft.id);localSave(data);return{ok:true};}
     throw new Error('Action locale inconnue.');
   }
@@ -79,7 +97,69 @@ async function loadFeed(){
 async function refresh(){await loadFeed();}
 function faqMessage(text,error=false){const el=$('#faq-message');el.textContent=text;el.style.color=error?'#ff9b9b':'#9dffd8';}
 function updateMessage(text,error=false){const el=$('#admin-message');el.textContent=text;el.style.color=error?'#ff9b9b':'#9dffd8';}
-async function loadDrafts(){try{const data=await post('drafts');const root=$('#draft-list');root.replaceChildren();if(!data.drafts.length){root.textContent='Aucun brouillon.';return;}data.drafts.forEach(d=>{const row=document.createElement('div');row.className='draft-item';const title=document.createElement('p');title.textContent=d.title;const button=document.createElement('button');button.textContent='Publier';button.addEventListener('click',async()=>{try{await post('publish_draft',{id:d.id});updateMessage('Mise à jour publiée.');await loadDrafts();await loadFeed();}catch(e){updateMessage(e.terms?.length?`Publication bloquée. Termes à corriger : ${e.terms.join(', ')}`:e.message,true);}});row.append(title,button);root.append(row);});}catch(e){updateMessage(e.message,true);}}
+async function loadDrafts(){
+  try{
+    const data=await post('drafts');
+    const root=$('#draft-list');
+    root.replaceChildren();
+    if(!data.drafts.length){root.textContent='Aucun brouillon.';return;}
+
+    data.drafts.forEach(d=>{
+      const row=document.createElement('div');
+      row.className='draft-item';
+      const title=document.createElement('p');
+      title.textContent=d.title;
+      const actions=document.createElement('div');
+      actions.className='draft-actions';
+
+      const edit=document.createElement('button');
+      edit.type='button';
+      edit.textContent='Modifier';
+      edit.addEventListener('click',()=>{
+        const form=$('#update-form');
+        form.elements.draft_id.value=d.id;
+        form.elements.category.value=d.category||'Observation';
+        form.elements.title.value=d.title;
+        form.elements.body.value=d.body;
+        form.querySelector('h3').textContent='Modifier le brouillon';
+        form.querySelector('[type="submit"]').textContent='Publier la mise à jour';
+        $('#save-draft').textContent='Enregistrer les modifications';
+        $('#cancel-draft-edit').hidden=false;
+        form.scrollIntoView({behavior:'smooth',block:'center'});
+        form.elements.title.focus({preventScroll:true});
+      });
+
+      const publish=document.createElement('button');
+      publish.type='button';
+      publish.textContent='Publier';
+      publish.addEventListener('click',async()=>{
+        try{
+          await post('publish_draft',{id:d.id});
+          updateMessage('Mise à jour publiée.');
+          await loadDrafts();
+          await loadFeed();
+        }catch(e){
+          updateMessage(e.terms?.length?`Publication bloquée. Termes à corriger : ${e.terms.join(', ')}`:e.message,true);
+        }
+      });
+
+      actions.append(edit,publish);
+      row.append(title,actions);
+      root.append(row);
+    });
+  }catch(e){
+    updateMessage(e.message,true);
+  }
+}
+
+function clearDraftEdit(){
+  const form=$('#update-form');
+  form.reset();
+  form.elements.draft_id.value='';
+  form.querySelector('h3').textContent='Créer une mise à jour';
+  $('#save-draft').textContent='Enregistrer comme brouillon';
+  $('#cancel-draft-edit').hidden=true;
+}
 function showAdmin(result){
   $('#recommended-words').replaceChildren(...result.recommended.map(word=>{const tag=document.createElement('span');tag.textContent=word;return tag;}));
   renderFaqAdmin();loadDrafts();$('#admin-dialog').showModal();
@@ -90,7 +170,42 @@ $('#admin-dialog').addEventListener('click',event=>{if(event.target===$('#admin-
 window.addEventListener('cca:auth-changed',async event=>{accessCode=event.detail?.code||'';if(!accessCode){pendingAdminOpen=false;$('#admin-dialog').close();return;}if(pendingAdminOpen){pendingAdminOpen=false;try{showAdmin(await post('verifier'));}catch(e){accessCode='';sessionStorage.removeItem(codeKey);alert(e.message);}}});
 $('#faq-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await post('faq_save',{id:f.elements.id.value,question:f.elements.question.value.trim(),answer:f.elements.answer.value.trim(),sort_order:f.elements.sort_order.value});f.reset();f.elements.id.value='';f.elements.sort_order.value='10';$('#faq-cancel').hidden=true;faqMessage('FAQ enregistrée.');await refresh();}catch(err){faqMessage(err.terms?.length?`Enregistrement bloqué. Termes à corriger : ${err.terms.join(', ')}`:err.message,true);}});
 $('#faq-cancel').addEventListener('click',()=>{const f=$('#faq-form');f.reset();f.elements.id.value='';f.elements.sort_order.value='10';$('#faq-cancel').hidden=true;faqMessage('');});
-$('#save-draft').addEventListener('click',async()=>{const f=$('#update-form');try{await post('save',{category:f.elements.category.value,title:f.elements.title.value.trim(),body:f.elements.body.value.trim()});f.reset();updateMessage('Brouillon enregistré.');await loadDrafts();}catch(e){updateMessage(e.message,true);}});
-$('#update-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await post('publish',{category:f.elements.category.value,title:f.elements.title.value.trim(),body:f.elements.body.value.trim()});f.reset();updateMessage('Mise à jour publiée.');await loadFeed();await loadDrafts();}catch(err){updateMessage(err.terms?.length?`Publication bloquée. Termes à corriger : ${err.terms.join(', ')}`:err.message,true);}});
+$('#save-draft').addEventListener('click',async()=>{
+  const f=$('#update-form');
+  try{
+    await post('save',{
+      draft_id:f.elements.draft_id.value,
+      category:f.elements.category.value.trim(),
+      title:f.elements.title.value.trim(),
+      body:f.elements.body.value.trim()
+    });
+    clearDraftEdit();
+    updateMessage('Brouillon enregistré.');
+    await loadDrafts();
+  }catch(e){
+    updateMessage(e.message,true);
+  }
+});
+
+$('#update-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.currentTarget;
+  try{
+    await post('publish',{
+      draft_id:f.elements.draft_id.value,
+      category:f.elements.category.value.trim(),
+      title:f.elements.title.value.trim(),
+      body:f.elements.body.value.trim()
+    });
+    clearDraftEdit();
+    updateMessage('Mise à jour publiée.');
+    await loadFeed();
+    await loadDrafts();
+  }catch(err){
+    updateMessage(err.terms?.length?`Publication bloquée. Termes à corriger : ${err.terms.join(', ')}`:err.message,true);
+  }
+});
+
+$('#cancel-draft-edit').addEventListener('click',clearDraftEdit);
 if(accessCode)post('verifier').then(result=>$('#recommended-words').replaceChildren(...result.recommended.map(word=>{const tag=document.createElement('span');tag.textContent=word;return tag;}))).catch(()=>{accessCode='';sessionStorage.removeItem(codeKey);sessionStorage.removeItem('nova-access');});
 loadFeed();setInterval(loadFeed,30000);
