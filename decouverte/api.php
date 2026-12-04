@@ -1,15 +1,35 @@
 <?php
 declare(strict_types=1);
 
+ob_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 function out(array $v, int $s = 200): never
 {
+    if (ob_get_level() > 0) ob_clean();
     http_response_code($s);
     echo json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
+
+set_exception_handler(static function (Throwable $error): void {
+    error_log('Discovery API: ' . $error->getMessage());
+    if (ob_get_level() > 0) ob_clean();
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Erreur interne du journal Découverte.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+});
+
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+    if (!$error || !in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) return;
+    error_log('Discovery API fatal: ' . $error['message']);
+    if (ob_get_level() > 0) ob_clean();
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Erreur interne du journal Découverte.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+});
 
 function local_access(string $c): bool
 {
@@ -268,9 +288,10 @@ if ($action === 'faq_save') {
     } else {
         $s = $db->prepare('INSERT INTO discovery_faq(question,answer,sort_order) VALUES(?,?,?)');
         $s->execute([$question, $answer, $order]);
+        $id = (int) $db->lastInsertId();
     }
 
-    out(['ok' => true]);
+    out(['ok' => true, 'faq' => ['id' => (int) $id, 'question' => $question, 'answer' => $answer, 'sort_order' => $order]]);
 }
 
 if ($action === 'faq_delete') {
@@ -279,7 +300,7 @@ if ($action === 'faq_delete') {
 
     $s = $db->prepare('DELETE FROM discovery_faq WHERE id=?');
     $s->execute([$id]);
-    out(['ok' => true]);
+    out(['ok' => true, 'deleted_id' => (int) $id]);
 }
 
 if ($action === 'save' || $action === 'publish') {

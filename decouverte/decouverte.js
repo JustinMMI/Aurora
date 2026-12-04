@@ -85,9 +85,18 @@ async function post(action,fields={}){
     body=new URLSearchParams({action,code:accessCode,...formFields});
   }
   const response=await fetch(API,{method:'POST',body});
-  const data=await response.json();
+  const data=await readJsonResponse(response);
   if(!response.ok)throw Object.assign(new Error(data.error||'Erreur serveur.'),{terms:data.terms});
   return data;
+}
+async function readJsonResponse(response){
+  const text=await response.text();
+  if(!text.trim())throw new Error(`Le serveur a renvoyé une réponse vide (HTTP ${response.status}).`);
+  try{
+    return JSON.parse(text);
+  }catch{
+    throw new Error(`Le serveur a renvoyé une réponse invalide (HTTP ${response.status}).`);
+  }
 }
 function renderFaq(items){
   items=items||[];const signature=JSON.stringify(items);if(signature===faqSignature)return;faqSignature=signature;faqItems=items;
@@ -111,7 +120,7 @@ function renderFaqAdmin(){
     const row=document.createElement('div');row.className='draft-item';const title=document.createElement('p');title.textContent=`${item.sort_order} · ${item.question}`;
     const actions=document.createElement('div');actions.className='faq-actions';
     const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier';edit.addEventListener('click',()=>{const f=$('#faq-form');f.elements.id.value=item.id;f.elements.question.value=item.question;f.elements.answer.value=item.answer;f.elements.sort_order.value=item.sort_order;$('#faq-cancel').hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});});
-    const remove=document.createElement('button');remove.type='button';remove.textContent='Supprimer';remove.addEventListener('click',async()=>{if(!confirm('Supprimer cette question ?'))return;try{await post('faq_delete',{id:item.id});await refresh();}catch(e){faqMessage(e.message,true);}});
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Supprimer';remove.addEventListener('click',async()=>{if(!confirm('Supprimer cette question ?'))return;try{const result=await post('faq_delete',{id:item.id});faqSignature='';renderFaq(faqItems.filter(faq=>Number(faq.id)!==Number(result.deleted_id)));faqMessage('FAQ supprimée.');}catch(e){faqMessage(e.message,true);}});
     actions.append(edit,remove);row.append(title,actions);root.append(row);
   });
 }
@@ -262,13 +271,17 @@ function renderScienceChart(container,chart){
   canvas.setAttribute('aria-label',`${caption.textContent} : ${chart.points.map(point=>`${point.label}, ${point.value}`).join('; ')}`);
   const legend=document.createElement('ul');
   legend.className='chart-legend';
+  const total=chart.points.reduce((sum,point)=>sum+Math.max(0,Number(point.value)||0),0)||1;
   chart.points.forEach((point,index)=>{
     const item=document.createElement('li');
     const swatch=document.createElement('span');
     swatch.className='chart-legend-swatch';
     swatch.style.setProperty('--chart-color',`hsl(${174+index*47} 90% 68%)`);
     const text=document.createElement('span');
-    text.textContent=`${point.label} · ${point.value}`;
+    const share=Math.round((Math.max(0,Number(point.value)||0)/total)*1000)/10;
+    text.textContent=chart.type==='pie'||chart.type==='doughnut'
+      ?`${point.label} · ${point.value} (${share} %)`
+      :`${point.label} · ${point.value}`;
     item.append(swatch,text);
     legend.append(item);
   });
@@ -408,7 +421,14 @@ function dateFR(value){const normalized=String(value).includes('T')?value:String
 async function loadFeed(){
   try{
     let data;if(localMode){const saved=localState();data={faq:saved.faq.sort((a,b)=>a.sort_order-b.sort_order||a.id-b.id),updates:saved.updates};}
-    else{const response=await fetch(API,{cache:'no-store'});if(!response.ok)throw new Error();data=await response.json();}
+    else{
+      const response=await fetch(API,{cache:'no-store'});
+      data=await readJsonResponse(response);
+      if(!response.ok)throw new Error(data.error||`Erreur du serveur (HTTP ${response.status}).`);
+      if(!Array.isArray(data.faq)||!Array.isArray(data.updates)){
+        throw new Error('La réponse du journal est incomplète.');
+      }
+    }
     renderFaq(data.faq);
     const root=$('#updates');root.replaceChildren();
     if(!data.updates.length){const p=document.createElement('p');p.className='feed-loading mono';p.textContent='Aucune communication publiée pour le moment.';root.append(p);return;}
@@ -496,11 +516,14 @@ async function loadFeed(){
 
       root.append(article);
     });
-  }catch{$('#updates').textContent='Journal momentanément indisponible.';}
+  }catch(error){
+    console.error('Chargement du journal Découverte :',error);
+    $('#updates').textContent=error.message||'Journal momentanément indisponible.';
+  }
 }
 async function refresh(){await loadFeed();}
-function faqMessage(text,error=false){const el=$('#faq-message');el.textContent=text;el.style.color=error?'#ff9b9b':'#9dffd8';}
-function updateMessage(text,error=false){const el=$('#admin-message');el.textContent=text;el.style.color=error?'#ff9b9b':'#9dffd8';}
+function faqMessage(text,error=false){const el=$('#faq-message');el.textContent=text;el.style.color=error?'#a51f25':'#176147';}
+function updateMessage(text,error=false){const el=$('#admin-message');el.textContent=text;el.style.color=error?'#a51f25':'#176147';}
 async function loadDrafts(){
   try{
     const data=await post('drafts');
@@ -586,7 +609,32 @@ document.querySelectorAll('#admin-open').forEach(button=>button.addEventListener
 $('#admin-close').addEventListener('click',()=>$('#admin-dialog').close());
 $('#admin-dialog').addEventListener('click',event=>{if(event.target===$('#admin-dialog'))$('#admin-dialog').close();});
 window.addEventListener('cca:auth-changed',async event=>{accessCode=event.detail?.code||'';if(!accessCode){pendingAdminOpen=false;$('#admin-dialog').close();return;}if(pendingAdminOpen){pendingAdminOpen=false;try{showAdmin(await post('verifier'));}catch(e){accessCode='';sessionStorage.removeItem(codeKey);alert(e.message);}}});
-$('#faq-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await post('faq_save',{id:f.elements.id.value,question:f.elements.question.value.trim(),answer:f.elements.answer.value.trim(),sort_order:f.elements.sort_order.value});f.reset();f.elements.id.value='';f.elements.sort_order.value='10';$('#faq-cancel').hidden=true;faqMessage('FAQ enregistrée.');await refresh();}catch(err){faqMessage(err.terms?.length?`Enregistrement bloqué. Termes à corriger : ${err.terms.join(', ')}`:err.message,true);}});
+$('#faq-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.currentTarget;
+  try{
+    const result=await post('faq_save',{
+      id:f.elements.id.value,
+      question:f.elements.question.value.trim(),
+      answer:f.elements.answer.value.trim(),
+      sort_order:f.elements.sort_order.value
+    });
+    if(result.faq){
+      const next=faqItems.filter(item=>Number(item.id)!==Number(result.faq.id));
+      next.push(result.faq);
+      next.sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+      faqSignature='';
+      renderFaq(next);
+    }
+    f.reset();
+    f.elements.id.value='';
+    f.elements.sort_order.value='10';
+    $('#faq-cancel').hidden=true;
+    faqMessage('FAQ enregistrée et affichée autour du cristal.');
+  }catch(err){
+    faqMessage(err.terms?.length?`Enregistrement bloqué. Termes à corriger : ${err.terms.join(', ')}`:err.message,true);
+  }
+});
 $('#faq-cancel').addEventListener('click',()=>{const f=$('#faq-form');f.reset();f.elements.id.value='';f.elements.sort_order.value='10';$('#faq-cancel').hidden=true;faqMessage('');});
 $('#save-draft').addEventListener('click',async()=>{
   const f=$('#update-form');
