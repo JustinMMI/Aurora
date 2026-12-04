@@ -29,6 +29,7 @@ if (mainMap && adminMap) {
   const mainRouteLayer = document.querySelector('#route-layer');
   const adminRouteLayer = document.querySelector('#admin-route-layer');
   const mainMarkerLayer = document.querySelector('#marker-layer');
+  const eventLabelLayer = document.querySelector('#event-label-layer');
   const adminMarkerLayer = document.querySelector('#admin-marker-layer');
   const status = document.querySelector('#eva-status');
   const mapCoordsValue = document.querySelector('#map-coords-value');
@@ -45,6 +46,12 @@ if (mainMap && adminMap) {
   const saveRouteButton = document.querySelector('#save-route');
   const savePositionOnlyButton = document.querySelector('#save-position-only');
   const showPositionFormButton = document.querySelector('#show-position-form');
+  const finishMissionButton = document.querySelector('#finish-mission');
+  const finishForm = document.querySelector('#finish-form');
+  const finishText = document.querySelector('#finish-text');
+  const cancelFinishButton = document.querySelector('#cancel-finish');
+  const confirmFinishButton = document.querySelector('#confirm-finish');
+  const finishMessage = document.querySelector('#finish-message');
   const resetMissionButton = document.querySelector('#reset-mission');
   const resetConfirmation = document.querySelector('#reset-confirmation');
   const cancelResetButton = document.querySelector('#cancel-reset');
@@ -56,12 +63,18 @@ if (mainMap && adminMap) {
   const positionTitle = document.querySelector('#position-title');
   const positionIssuer = document.querySelector('#position-issuer');
   const positionText = document.querySelector('#position-text');
+  const positionImage = document.querySelector('#position-image');
   const feedList = document.querySelector('#eva-feed-list');
   const feedEmpty = document.querySelector('#feed-empty');
+  const imageLightbox = document.querySelector('#eva-image-lightbox');
+  const imageLightboxImage = document.querySelector('#eva-image-lightbox-image');
+  const imageLightboxCaption = document.querySelector('#eva-image-lightbox-caption');
 
   let state = defaultState();
   let draftRoute = [];
   let selectedPosition = null;
+  let highlightedTile = null;
+  let highlightTimeout = null;
   let unlocked = false;
   let accessCode = '';
 
@@ -155,44 +168,194 @@ if (mainMap && adminMap) {
   function formatDateTime(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return 'Date inconnue';
-    return date.toLocaleString('fr-FR', {
+    const dateLabel = date.toLocaleDateString('fr-FR', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
+    });
+    const timeLabel = date.toLocaleTimeString('fr-FR', {
       hour: '2-digit',
       minute: '2-digit',
+    });
+    return `${dateLabel} · ${timeLabel}`;
+  }
+
+  async function prepareImage(file) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw new Error('Choisissez une image JPG, PNG ou WebP.');
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('L’image d’origine ne peut pas dépasser 10 Mo.');
+    }
+
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw new Error('Impossible de lire cette image.');
+    }
+    if (bitmap.width * bitmap.height > 60000000) {
+      bitmap.close();
+      throw new Error('Les dimensions de cette image sont trop importantes.');
+    }
+
+    const scale = Math.min(1, 1000 / bitmap.width, 1000 / bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) {
+      bitmap.close();
+      throw new Error('Impossible de préparer cette image.');
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+    if (!blob) throw new Error('Impossible de préparer cette image.');
+    if (blob.size > 1024 * 1024) {
+      throw new Error('L’image reste trop lourde après compression (maximum 1 Mo).');
+    }
+    return new File([blob], 'eva-update.jpg', { type: 'image/jpeg' });
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Impossible de lire cette image.'));
+      });
+      reader.addEventListener('error', () => reject(new Error('Impossible de lire cette image.')));
+      reader.readAsDataURL(file);
     });
   }
 
   function renderFeed() {
     feedList.replaceChildren();
-    for (const entry of state.events || []) {
+    const letters = getEventLetters();
+    for (const [index, entry] of (state.events || []).entries()) {
       const item = document.createElement('li');
-      const header = document.createElement('div');
+      const eventButton = document.createElement('button');
+      const header = document.createElement('span');
+      const letter = document.createElement('span');
+      const kind = document.createElement('span');
       const time = document.createElement('time');
       const coordinates = document.createElement('span');
-      const title = document.createElement('h3');
-      const issuer = document.createElement('p');
-      const message = document.createElement('p');
+      const title = document.createElement('span');
+      const issuer = document.createElement('span');
+      const message = document.createElement('span');
+      const imageButton = document.createElement('button');
+      const imageUrl = String(entry.image_url || '');
+      const image = document.createElement('img');
+      const isStoredImage = /^uploads\/eva\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(imageUrl);
+      const isLocalImage = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(imageUrl);
 
+      const updateLetter = letters.get(entry) || '';
+      item.classList.toggle('is-latest', index === 0);
+      item.classList.toggle('is-final', Boolean(entry.is_final));
+      eventButton.type = 'button';
+      eventButton.className = 'eva-feed-event';
+      eventButton.dataset.q = String(entry.q);
+      eventButton.dataset.r = String(entry.r);
+      eventButton.setAttribute('aria-label', `Mise à jour ${updateLetter} : ${entry.title || 'Mise à jour de position'}. Afficher sa tuile sur la carte.`);
       header.className = 'eva-feed-meta';
+      letter.className = 'eva-feed-letter';
+      letter.textContent = updateLetter;
+      kind.className = 'eva-feed-kind';
+      kind.textContent = entry.is_final ? 'FIN DE MISSION' : 'POSITION';
       time.dateTime = entry.created_at || '';
       time.textContent = formatDateTime(entry.created_at);
       coordinates.className = 'feed-coord';
       const gridCoordinates = displayCoordinates(entry.q, entry.r);
-      coordinates.textContent = `Position X : ${gridCoordinates.x}, Y : ${gridCoordinates.y}`;
+      coordinates.textContent = `X : ${gridCoordinates.x} · Y : ${gridCoordinates.y}`;
       title.className = 'eva-feed-title';
-      title.textContent = entry.title || 'Mise à jour de position';
+      title.textContent = entry.is_final ? 'Fin de mission' : entry.title || 'Mise à jour de position';
       issuer.className = 'eva-feed-issuer';
       issuer.textContent = entry.issuer || 'Cellule Les Crackathons';
       message.className = 'eva-feed-message';
       message.textContent = entry.message || '';
 
-      header.append(time, coordinates);
-      item.append(header, title, issuer, message);
+      header.append(letter, kind, time, coordinates);
+      eventButton.append(header, title, issuer);
+      if (message.textContent) eventButton.append(message);
+      if (isStoredImage || isLocalImage) {
+        image.className = 'eva-feed-image';
+        image.src = imageUrl;
+        image.alt = `Image jointe à la mise à jour : ${entry.title || 'Mise à jour de position'}`;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        imageButton.type = 'button';
+        imageButton.className = 'eva-feed-image-open';
+        imageButton.setAttribute('aria-label', `Agrandir l’image : ${entry.title || 'Mise à jour de position'} (${updateLetter})`);
+        imageButton.append(image);
+      }
+      item.append(eventButton);
+      if (isStoredImage || isLocalImage) item.append(imageButton);
       feedList.append(item);
     }
     feedEmpty.hidden = feedList.children.length > 0;
+  }
+
+  function getEventLetters() {
+    const letters = new Map();
+    [...(state.events || [])].reverse().forEach((entry, index) => {
+      let value = index + 1;
+      let label = '';
+      while (value > 0) {
+        value -= 1;
+        label = String.fromCharCode(65 + (value % 26)) + label;
+        value = Math.floor(value / 26);
+      }
+      letters.set(entry, label);
+    });
+    return letters;
+  }
+
+  function renderEventLetters() {
+    eventLabelLayer.replaceChildren();
+    const letters = getEventLetters();
+    const labelsByTile = new Map();
+    for (const entry of [...(state.events || [])].reverse()) {
+      const tileKey = key(Number(entry.q), Number(entry.r));
+      if (!tiles.has(tileKey)) continue;
+      if (!labelsByTile.has(tileKey)) labelsByTile.set(tileKey, []);
+      labelsByTile.get(tileKey).push(letters.get(entry));
+    }
+
+    for (const [tileKey, labels] of labelsByTile) {
+      const hex = tiles.get(tileKey);
+      const fontSize = Math.max(9, Math.min(28, 72 / labels.length));
+      const spacing = fontSize * 1.1;
+      const startX = hex.x + offsetX - ((labels.length - 1) * spacing) / 2;
+      labels.forEach((label, index) => {
+        const text = svgNode('text', {
+          x: startX + index * spacing,
+          y: hex.y + offsetY,
+          'font-size': fontSize,
+          class: 'event-tile-letter',
+        });
+        text.textContent = label;
+        eventLabelLayer.append(text);
+      });
+    }
+  }
+
+  function highlightMapTile(q, r) {
+    const polygon = mainTiles.get(key(q, r));
+    if (!polygon) return;
+    if (highlightedTile) highlightedTile.classList.remove('is-event-highlight');
+    if (highlightTimeout) window.clearTimeout(highlightTimeout);
+    highlightedTile = polygon;
+    polygon.classList.remove('is-event-highlight');
+    void polygon.getBoundingClientRect().width;
+    polygon.classList.add('is-event-highlight');
+    polygon.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    highlightTimeout = window.setTimeout(() => {
+      polygon.classList.remove('is-event-highlight');
+      if (highlightedTile === polygon) highlightedTile = null;
+      highlightTimeout = null;
+    }, 3200);
   }
 
   function renderMap() {
@@ -216,6 +379,7 @@ if (mainMap && adminMap) {
     drawRoute(adminRouteLayer, savedRoute.length ? savedRoute : draftRoute);
     drawPosition(mainMarkerLayer, state.position);
     drawPosition(adminMarkerLayer, state.position);
+    renderEventLetters();
   }
 
   function render() {
@@ -233,15 +397,16 @@ if (mainMap && adminMap) {
     positionEditor.hidden = !hasRoute;
     saveRouteButton.disabled = draftRoute.length === 0;
     const canChangePosition = hasRoute && state.status !== 'terminee';
+    finishMissionButton.disabled = !hasRoute || state.status !== 'en_cours' || !state.position;
     const samePosition = selectedPosition && state.position
       && selectedPosition.q === state.position.q
       && selectedPosition.r === state.position.r;
     savePositionOnlyButton.disabled = !canChangePosition || !selectedPosition || samePosition;
-    showPositionFormButton.disabled = !canChangePosition || !selectedPosition || samePosition;
+    showPositionFormButton.disabled = !canChangePosition || !selectedPosition;
     if (selectedPosition) {
       const coordinates = displayCoordinates(selectedPosition.q, selectedPosition.r);
       document.querySelector('#selected-position').textContent =
-        `Nouvelle position sélectionnée : X ${coordinates.x}, Y ${coordinates.y}`;
+        `Position sélectionnée : X ${coordinates.x}, Y ${coordinates.y}`;
     } else {
       if (state.position) {
         const coordinates = displayCoordinates(state.position.q, state.position.r);
@@ -330,8 +495,34 @@ if (mainMap && adminMap) {
       }
       state.route = validateLocalRoute(fields.route);
       state.position = { ...state.route[0] };
-      state.status = 'en_cours';
-      state.started_at = new Date().toISOString();
+      const startedAt = new Date().toISOString();
+      const completedImmediately = state.route.length === 1;
+      state.status = completedImmediately ? 'terminee' : 'en_cours';
+      state.started_at = startedAt;
+      state.finished_at = completedImmediately ? startedAt : null;
+      saveLocalState();
+      return { ok: true };
+    }
+
+    if (action === 'finish') {
+      const message = String(fields.message || '').trim();
+      if (state.status !== 'en_cours' || !state.route.length || !state.position) {
+        throw new Error('Aucune mission active à terminer.');
+      }
+      if (!message) throw new Error('Rédigez le texte de fin de mission.');
+      const finishedAt = new Date().toISOString();
+      state.status = 'terminee';
+      state.finished_at = finishedAt;
+      state.events.unshift({
+        q: state.position.q,
+        r: state.position.r,
+        title: 'Fin de mission',
+        issuer: 'Cellule Les Crackathons',
+        message,
+        created_at: finishedAt,
+        is_final: true,
+      });
+      state.events = state.events.slice(0, 100);
       saveLocalState();
       return { ok: true };
     }
@@ -353,13 +544,27 @@ if (mainMap && adminMap) {
       let date = null;
       if (hasUpdate) {
         date = new Date(createdAt);
-        if (Number.isNaN(date.getTime()) || !title || !issuer || !message) {
-          throw new Error('Renseignez la date, le titre, l’émetteur et le texte, ou validez sans rapport.');
+        if (Number.isNaN(date.getTime()) || !title || !issuer) {
+          throw new Error('Renseignez la date, le titre et l’émetteur, ou validez sans rapport.');
         }
       }
       state.position = { q, r };
+      const lastTile = state.route[state.route.length - 1];
+      if (lastTile.q === q && lastTile.r === r) {
+        state.status = 'terminee';
+        state.finished_at = new Date().toISOString();
+      }
       if (hasUpdate) {
-        state.events.unshift({ q, r, title, issuer, message, created_at: date.toISOString() });
+        state.events.unshift({
+          q,
+          r,
+          title,
+          issuer,
+          message,
+          created_at: date.toISOString(),
+          is_final: false,
+          image_url: fields.image || null,
+        });
         state.events = state.events.slice(0, 100);
       }
       saveLocalState();
@@ -371,7 +576,12 @@ if (mainMap && adminMap) {
 
   async function post(action, fields = {}) {
     if (localMode) return postLocal(action, fields);
-    const body = new URLSearchParams({ action, code: accessCode, ...fields });
+    const body = new FormData();
+    body.set('action', action);
+    body.set('code', accessCode);
+    for (const [name, value] of Object.entries(fields)) {
+      if (value !== undefined && value !== null) body.set(name, value);
+    }
     const response = await fetch('carte.php', { method: 'POST', body });
     const data = await response.json().catch(() => ({ erreur: 'Réponse du serveur illisible.' }));
     if (!response.ok) throw new Error(data.erreur || 'Erreur serveur.');
@@ -425,6 +635,7 @@ if (mainMap && adminMap) {
     routeMessage.textContent = '';
     positionMessage.textContent = '';
     load().then(() => {
+      selectedPosition = state.position ? { ...state.position } : null;
       render();
       adminDialog.showModal();
       status.setAttribute('aria-expanded', 'true');
@@ -460,6 +671,35 @@ if (mainMap && adminMap) {
     if (polygon && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
       chooseTile(Number(polygon.dataset.q), Number(polygon.dataset.r));
+    }
+  });
+  feedList.addEventListener('click', (event) => {
+    const imageButton = event.target.closest('.eva-feed-image-open');
+    if (imageButton) {
+      const image = imageButton.querySelector('.eva-feed-image');
+      imageLightboxImage.src = image.src;
+      imageLightboxImage.alt = image.alt;
+      imageLightboxCaption.textContent = image.alt;
+      imageLightbox.showModal();
+      return;
+    }
+    const button = event.target.closest('.eva-feed-event');
+    if (button) highlightMapTile(Number(button.dataset.q), Number(button.dataset.r));
+  });
+  imageLightbox.addEventListener('click', (event) => {
+    if (event.target === imageLightbox || event.target.closest('[data-eva-image-close]')) {
+      imageLightbox.close();
+    }
+  });
+  imageLightbox.addEventListener('close', () => {
+    imageLightboxImage.removeAttribute('src');
+    imageLightboxImage.alt = '';
+    imageLightboxCaption.textContent = '';
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && imageLightbox.open) {
+      event.preventDefault();
+      imageLightbox.close();
     }
   });
 
@@ -517,6 +757,39 @@ if (mainMap && adminMap) {
     if (event.target === adminDialog) adminDialog.close();
   });
 
+  finishMissionButton.addEventListener('click', () => {
+    finishText.value = '';
+    finishMessage.textContent = '';
+    finishMessage.classList.remove('err', 'ok');
+    finishForm.hidden = false;
+    finishText.focus();
+  });
+  cancelFinishButton.addEventListener('click', () => {
+    finishForm.reset();
+    finishForm.hidden = true;
+    finishMessage.textContent = '';
+    finishMissionButton.focus();
+  });
+  finishForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    confirmFinishButton.disabled = true;
+    finishMessage.textContent = 'Clôture de la mission…';
+    finishMessage.classList.remove('err', 'ok');
+    try {
+      await post('finish', { message: finishText.value.trim() });
+      finishForm.reset();
+      finishForm.hidden = true;
+      await load();
+      finishMessage.textContent = 'Mission terminée. Le message de clôture est publié dans le fil.';
+      finishMessage.classList.add('ok');
+    } catch (error) {
+      finishMessage.textContent = error.message || 'Impossible de terminer la mission.';
+      finishMessage.classList.add('err');
+    } finally {
+      confirmFinishButton.disabled = false;
+    }
+  });
+
   resetMissionButton.addEventListener('click', () => {
     resetMessage.textContent = '';
     resetMessage.classList.remove('err', 'ok');
@@ -538,6 +811,10 @@ if (mainMap && adminMap) {
       selectedPosition = null;
       positionForm.reset();
       positionForm.hidden = true;
+      finishForm.reset();
+      finishForm.hidden = true;
+      finishMessage.textContent = '';
+      finishMessage.classList.remove('err', 'ok');
       routeMessage.textContent = '';
       positionMessage.textContent = '';
       resetConfirmation.hidden = true;
@@ -562,6 +839,7 @@ if (mainMap && adminMap) {
       draftRoute = [];
       selectedPosition = null;
       await load();
+      adminDialog.close();
     } catch (error) {
       routeMessage.textContent = error.message;
       routeMessage.classList.add('err');
@@ -588,7 +866,9 @@ if (mainMap && adminMap) {
       positionForm.hidden = true;
       savePositionOnlyButton.hidden = false;
       showPositionFormButton.hidden = false;
-      positionMessage.textContent = successMessage;
+      positionMessage.textContent = state.status === 'terminee'
+        ? 'Position validée : la mission est terminée.'
+        : successMessage;
     } catch (error) {
       positionMessage.textContent = error.message;
       positionMessage.classList.add('err');
@@ -627,7 +907,7 @@ if (mainMap && adminMap) {
   positionForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!selectedPosition) {
-      positionMessage.textContent = 'Sélectionnez une nouvelle tuile sur la grille.';
+      positionMessage.textContent = 'Sélectionnez une tuile sur la grille.';
       positionMessage.classList.add('err');
       return;
     }
@@ -639,12 +919,29 @@ if (mainMap && adminMap) {
       return;
     }
 
-    await saveSelectedPosition({
-      title: positionTitle.value.trim(),
-      issuer: positionIssuer.value.trim(),
-      message: positionText.value.trim(),
-      created_at: date.toISOString(),
-    }, 'Position publiée dans le journal.');
+    const submitButton = document.querySelector('#save-position');
+    submitButton.disabled = true;
+    try {
+      const selectedFile = positionImage.files[0];
+      let image;
+      if (selectedFile) {
+        const preparedFile = await prepareImage(selectedFile);
+        image = localMode ? await fileToDataUrl(preparedFile) : preparedFile;
+      }
+      const fields = {
+        title: positionTitle.value.trim(),
+        issuer: positionIssuer.value.trim(),
+        message: positionText.value.trim(),
+        created_at: date.toISOString(),
+      };
+      if (image) fields.image = image;
+      await saveSelectedPosition(fields, 'Position publiée dans le journal.');
+    } catch (error) {
+      positionMessage.textContent = error.message || 'Impossible de préparer cette image.';
+      positionMessage.classList.add('err');
+    } finally {
+      submitButton.disabled = false;
+    }
   });
 
   load();

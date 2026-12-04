@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Suivi EVA — Aurora</title>
   <link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css?v=veille9">
-  <link rel="stylesheet" href="carte.css?v=11">
+  <link rel="stylesheet" href="carte.css?v=17">
   <link rel="stylesheet" href="../missions/rapports.css?v=1">
 </head>
 <body>
@@ -22,12 +22,19 @@
         <svg id="eva-map" viewBox="0 0 960 800" role="img" aria-label="Carte du monde interactive pour le suivi EVA">
           <image class="map-background" href="../assets/images/carte.png" x="0" y="0" width="960" height="800" preserveAspectRatio="xMidYMid slice"/>
           <g class="map-tint" aria-hidden="true"><rect width="960" height="800"/></g>
-          <g id="route-layer"></g><g id="hex-layer"></g><g id="marker-layer"></g>
+          <g id="route-layer"></g><g id="hex-layer"></g><g id="marker-layer"></g><g id="event-label-layer" aria-hidden="true"></g>
         </svg>
       </section>
-      <section class="eva-feed"><header><p class="mono eva-kicker">// JOURNAL DE MISSION</p><h2>Dernières mises à jour</h2></header><ol id="eva-feed-list"></ol><p id="feed-empty" class="mono">Aucune mise à jour pour le moment.</p></section>
+      <section class="eva-feed"><header><p class="mono eva-kicker">// JOURNAL DE MISSION</p><h2>Dernières mises à jour</h2></header><ol class="feed" id="eva-feed-list"></ol><p id="feed-empty" class="mono">Aucune mise à jour pour le moment.</p></section>
     </div>
   </main>
+  <dialog class="eva-image-lightbox" id="eva-image-lightbox" aria-label="Visionneuse d’image">
+    <button class="eva-image-lightbox-close" type="button" data-eva-image-close aria-label="Fermer">✕</button>
+    <figure>
+      <img id="eva-image-lightbox-image" alt="">
+      <figcaption id="eva-image-lightbox-caption"></figcaption>
+    </figure>
+  </dialog>
   <dialog class="doc-dialog eva-admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
     <article class="doc eva-admin-document">
       <header class="doc-head">
@@ -53,7 +60,7 @@
       </section>
       <section class="doc-admin" id="position-editor" hidden>
         <h3 class="mono">POSITION ACTUELLE DE LA NAVETTE</h3>
-        <p id="position-help" class="code-texte">Sélectionnez sa nouvelle tuile. La mise à jour au journal est facultative.</p>
+        <p id="position-help" class="code-texte">Sélectionnez la tuile concernée. La position actuelle peut être sélectionnée pour publier un rapport sans déplacer la navette.</p>
         <p id="selected-position" class="mono">Aucune nouvelle position sélectionnée.</p>
         <footer class="doc-actions" id="position-actions">
           <button id="save-position-only" class="btn btn-ghost" type="button" disabled>Valider sans rapport</button>
@@ -74,9 +81,13 @@
             <label class="champ large">Émetteur
               <input id="position-issuer" name="issuer" maxlength="80" value="Cellule Les Crackathons" required>
             </label>
-            <label class="champ large">Texte court
-              <textarea id="position-text" name="message" rows="3" maxlength="500" required></textarea>
+            <label class="champ large">Texte court (facultatif)
+              <textarea id="position-text" name="message" rows="3" maxlength="500"></textarea>
             </label>
+            <label class="champ large">Image (facultative)
+              <input id="position-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+            </label>
+            <p class="code-texte large">JPG, PNG ou WebP · 10 Mo max</p>
           </div>
           <footer class="doc-actions">
             <button id="cancel-position" class="btn btn-ghost" type="button">Annuler</button>
@@ -85,9 +96,23 @@
         </form>
       </section>
       <section class="doc-admin eva-reset" id="reset-editor">
-        <h3 class="mono">RÉINITIALISER LA MISSION</h3>
-        <p class="code-texte">Efface le parcours, la position et toutes les mises à jour de la mission.</p>
-        <button id="reset-mission" class="btn btn-ghost btn-reset" type="button">Réinitialiser la mission</button>
+        <h3 class="mono">ACTIONS DE MISSION</h3>
+        <p class="code-texte">Terminez l’EVA avec un message de clôture ou réinitialisez entièrement son parcours et son journal.</p>
+        <div class="eva-mission-actions">
+          <button id="finish-mission" class="btn" type="button" disabled>Mettre fin à la mission</button>
+          <button id="reset-mission" class="btn btn-ghost btn-reset" type="button">Réinitialiser la mission</button>
+        </div>
+        <p id="finish-message" class="form-msg mono" role="status" aria-live="polite"></p>
+        <form id="finish-form" class="eva-finish-form" hidden>
+          <label class="champ large" for="finish-text">Texte de fin de mission
+            <textarea id="finish-text" name="message" rows="4" maxlength="1000" required></textarea>
+          </label>
+          <footer class="doc-actions">
+            <button id="cancel-finish" class="btn btn-ghost" type="button">Annuler</button>
+            <button id="confirm-finish" class="btn" type="submit">Terminer et publier</button>
+          </footer>
+        </form>
+        <p class="code-texte">La réinitialisation efface définitivement le parcours, la position et toutes les mises à jour.</p>
         <p id="reset-message" class="form-msg mono" role="status" aria-live="polite"></p>
         <div id="reset-confirmation" class="eva-reset-confirmation" hidden>
           <p class="code-texte">Cette action est définitive. Confirmez-vous la réinitialisation ?</p>
@@ -118,7 +143,7 @@
   </dialog>
   <footer class="footer"><p class="mono">CENTRE DE CONTRÔLE AURORA · CELLULE LES CRACKATHONS</p><p>Mission fictive — Odyssey IV</p></footer>
   <script src="../js/header-loader.js?v=3"></script>
-  <script src="carte.bundle.js?v=9"></script>
+  <script src="carte.bundle.js?v=16"></script>
   <script src="../js/veille.js?v=10" data-api="../missions/rapports.php" data-rapports="../missions/missions.html"></script>
 </body>
 </html>
