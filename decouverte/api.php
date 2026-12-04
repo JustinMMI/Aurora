@@ -100,6 +100,11 @@ if ($action === 'drafts') {
     ]);
 }
 
+if ($action === 'updates_reset') {
+    $db->exec('DELETE FROM discovery_updates');
+    out(['ok' => true]);
+}
+
 if ($action === 'faq_save') {
     $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
     $question = trim((string) ($_POST['question'] ?? ''));
@@ -144,6 +149,7 @@ if ($action === 'faq_delete') {
 }
 
 if ($action === 'save' || $action === 'publish') {
+    $draftId = filter_var($_POST['draft_id'] ?? null, FILTER_VALIDATE_INT);
     $title = trim((string) ($_POST['title'] ?? ''));
     $body = trim((string) ($_POST['body'] ?? ''));
     $cat = trim((string) ($_POST['category'] ?? 'Observation'));
@@ -158,6 +164,21 @@ if ($action === 'save' || $action === 'publish') {
         if ($found) {
             out(['error' => 'Publication bloquée : retirez les termes interdits du titre ou du texte.', 'terms' => $found], 422);
         }
+    }
+
+    if ($draftId) {
+        $check = $db->prepare("SELECT 1 FROM discovery_updates WHERE id=? AND status='draft'");
+        $check->execute([$draftId]);
+        if (!$check->fetchColumn()) out(['error' => 'Brouillon introuvable.'], 404);
+
+        if ($action === 'publish') {
+            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=?,status='published',published_at=UTC_TIMESTAMP() WHERE id=? AND status='draft'");
+        } else {
+            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=? WHERE id=? AND status='draft'");
+        }
+
+        $stmt->execute([$title, $body, $cat, $draftId]);
+        out(['ok' => true]);
     }
 
     $status = $action === 'publish' ? 'published' : 'draft';

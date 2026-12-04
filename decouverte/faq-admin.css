@@ -252,6 +252,29 @@
   border-top: 2px solid #000b41;
 }
 
+#admin-panel .drafts-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+#admin-panel .drafts-heading h3 {
+  margin-bottom: .7rem;
+}
+
+#admin-panel .reset-updates-button {
+  padding: .5rem .7rem;
+  border: 1px solid #a51f25;
+  background: #fff;
+  color: #a51f25;
+  cursor: pointer;
+}
+
+#admin-panel .reset-updates-button:hover {
+  background: #fff0f0;
+}
+
 #admin-panel .draft-item {
   display: flex;
   justify-content: space-between;
@@ -267,6 +290,12 @@
 }
 
 #admin-panel .faq-actions {
+  display: flex;
+  gap: .5rem;
+  flex: none;
+}
+
+#admin-panel .draft-actions {
   display: flex;
   gap: .5rem;
   flex: none;
@@ -337,5 +366,10 @@
 
   .discovery-admin-dialog {
     width: calc(100vw - 1rem);
+  }
+
+  #admin-panel .drafts-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
