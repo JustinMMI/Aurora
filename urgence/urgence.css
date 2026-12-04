@@ -49,7 +49,7 @@
 
 .crise-rumeur {
   position: relative;
-  padding: 1.2rem 8rem 1.2rem 1.2rem;
+  padding: 1.2rem;
   margin-top: 1rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -69,6 +69,7 @@
 }
 .crise-tampon.faux { color: #ff6b7a; }
 .crise-tampon.vrai { color: #7ee2a8; }
+.crise-tampon.trompeur { color: #ffb86b; }
 
 .crise-video {
   width: 100%;
@@ -93,8 +94,6 @@
 @media (max-width: 700px) {
   .crise h1 { font-size: 2.2rem; }
   .crise-resume { grid-template-columns: 1fr; }
-  .crise-rumeur { padding-right: 1.2rem; }
-  .crise-tampon { position: static; display: inline-block; margin-bottom: .8rem; }
 }
 
 .crise-ouvrir {
@@ -140,7 +139,6 @@
 .dossier-entete div { flex: 1; }
 .dossier-org { font-size: .7rem; color: var(--muted); margin-bottom: .3rem; }
 .dossier-entete h2 { font-size: 2rem; line-height: 1.1; }
-.dossier-entete .crise-tampon { position: static; margin-top: .5rem; }
 .dossier-fermer {
   border: 0;
   background: none;
@@ -170,3 +168,41 @@
   background: #fff;
 }
 .crise-pdf-lien { color: var(--primary); text-decoration: underline; }
+.crise-partager {
+  position: relative;
+  z-index: 1;
+  margin: .5rem 0 0 1.5rem;
+  padding: .3rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.crise-partager:hover { border-color: var(--primary); }
+
+.dossier-verdict { margin-top: 1.5rem; }
+.dossier-verdict > summary {
+  display: block;
+  padding: 1rem;
+  border: 2px dashed var(--primary);
+  border-radius: 8px;
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+}
+.dossier-verdict > summary::-webkit-details-marker { display: none; }
+.dossier-verdict[open] > summary { display: none; }
+
+.dossier-resultat .crise-tampon {
+  position: static;
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+}
+.dossier-source { font-size: .75rem; color: var(--muted); }
+.dossier-source a { color: var(--primary); text-decoration: underline; }
