@@ -17,12 +17,15 @@ if (canvas && context) {
   let paused = false;
   let markerPosition = null;
   let markerPinned = false;
+  let muted = true;
   const pauseButton = document.getElementById("signal-toggle");
+  const muteButton = document.getElementById("signal-mute");
   const clearMarkerButton = document.getElementById("signal-marker-clear");
   const speedButtons = [...document.querySelectorAll("[data-signal-speed]")];
   let audioContext = null;
   let analyser = null;
   let oscillator = null;
+  let audioGain = null;
 
   for (let index = 0; index < sampleCount; index += 1) {
     waveform[index] = Math.round(128 + Math.sin((index / sampleCount) * Math.PI * 8) * 63);
@@ -71,13 +74,13 @@ if (canvas && context) {
       analyser.smoothingTimeConstant = 1;
       dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-      const gain = audioContext.createGain();
-      gain.gain.value = 0.5;
+      audioGain = audioContext.createGain();
+      audioGain.gain.value = muted ? 0 : 0.5;
       oscillator = audioContext.createOscillator();
       oscillator.type = "sine";
       oscillator.frequency.value = 100;
-      oscillator.connect(gain);
-      gain.connect(analyser);
+      oscillator.connect(audioGain);
+      audioGain.connect(analyser);
       analyser.connect(audioContext.destination);
       oscillator.start();
       audioContext.resume().catch(() => {});
@@ -85,6 +88,7 @@ if (canvas && context) {
       audioContext = null;
       analyser = null;
       oscillator = null;
+      audioGain = null;
       console.warn("Audio facultatif indisponible; l’oscilloscope visuel reste actif.", error);
     }
   }
@@ -185,6 +189,22 @@ if (canvas && context) {
     pauseButton.textContent = paused ? "Reprendre" : "Pause";
     pauseButton.setAttribute("aria-pressed", String(paused));
     lastFrameTime = performance.now();
+  });
+
+  muteButton?.addEventListener("click", () => {
+    muted = !muted;
+    muteButton.textContent = muted ? "Son : muet" : "Son : actif";
+    muteButton.setAttribute("aria-pressed", String(muted));
+    muteButton.classList.toggle("is-active", muted);
+
+    if (!muted) unlockAudio();
+    if (audioGain && audioContext) {
+      audioGain.gain.setTargetAtTime(
+        muted ? 0 : 0.5,
+        audioContext.currentTime,
+        0.025,
+      );
+    }
   });
 
   speedButtons.forEach((button) => {

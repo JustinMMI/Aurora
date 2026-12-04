@@ -50,23 +50,23 @@ async function post(action,fields={}){
         }
       }
       const science=JSON.parse(fields.metrics||'{}');
-      Object.assign(item,{title:fields.title,body:fields.body,category:fields.category,metrics:science});
+      const selectedDate=fields.published_at?new Date(fields.published_at):new Date();
+      if(Number.isNaN(selectedDate.getTime()))throw new Error('Choisis une date et une heure valides.');
+      Object.assign(item,{title:fields.title,body:fields.body,category:fields.category,metrics:science,published_at:selectedDate.toISOString()});
       item.images=[...(item.images||[]),...newImages];
       if(item.images.length>5)throw new Error('Une actualité peut contenir au maximum 5 images.');
       if(action==='publish'){
         const terms=localForbidden(`${item.title}\n${item.body}`);
         if(terms.length)throw Object.assign(new Error('Publication bloquée : retire les termes interdits.'),{terms});
-        item.published_at=new Date().toISOString();
         data.drafts=data.drafts.filter(draft=>draft.id!==item.id);
         data.updates.unshift(item);
       }else if(!existing){
-        item.published_at=null;
         data.drafts.unshift(item);
       }
       localSave(data);
       return{ok:true};
     }
-    if(action==='publish_draft'){const draft=data.drafts.find(x=>x.id===Number(fields.id));if(!draft)throw new Error('Brouillon introuvable.');const terms=localForbidden(`${draft.title}\n${draft.body}`);if(terms.length)throw Object.assign(new Error('Publication bloquée : corrige le brouillon.'),{terms});draft.published_at=new Date().toISOString();data.updates.unshift(draft);data.drafts=data.drafts.filter(x=>x.id!==draft.id);localSave(data);return{ok:true};}
+    if(action==='publish_draft'){const draft=data.drafts.find(x=>x.id===Number(fields.id));if(!draft)throw new Error('Brouillon introuvable.');const terms=localForbidden(`${draft.title}\n${draft.body}`);if(terms.length)throw Object.assign(new Error('Publication bloquée : corrige le brouillon.'),{terms});draft.published_at=draft.published_at||new Date().toISOString();data.updates.unshift(draft);data.drafts=data.drafts.filter(x=>x.id!==draft.id);localSave(data);return{ok:true};}
     throw new Error('Action locale inconnue.');
   }
   const files=Array.isArray(fields.images)&&fields.images.some(file=>file instanceof File);
@@ -259,6 +259,17 @@ function collectScienceData(){
   };
 }
 
+function validatePieChartTotals(science){
+  science.charts.forEach(chart=>{
+    if(chart.type!=='pie'&&chart.type!=='doughnut')return;
+    const total=chart.points.reduce((sum,point)=>sum+Number(point.value||0),0);
+    if(total>100+1e-9){
+      const title=chart.title||'Ce graphique';
+      throw new Error(`${title} totalise ${total.toLocaleString('fr-FR')} %. La somme des valeurs d’un camembert ne peut pas dépasser 100 %.`);
+    }
+  });
+}
+
 function renderScienceChart(container,chart){
   if(!chart.points?.length)return;
   const figure=document.createElement('figure');
@@ -418,6 +429,16 @@ async function prepareImages(files){
 }
 
 function dateFR(value){const normalized=String(value).includes('T')?value:String(value).replace(' ','T')+'Z';return new Date(normalized).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Paris'});}
+function dateTimeLocalValue(value=new Date()){
+  const date=value instanceof Date?value:new Date(String(value).includes('T')?value:String(value).replace(' ','T')+'Z');
+  if(Number.isNaN(date.getTime()))return '';
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function dateTimeUtcValue(value){
+  if(!value)return '';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':date.toISOString();
+}
 async function loadFeed(){
   try{
     let data;if(localMode){const saved=localState();data={faq:saved.faq.sort((a,b)=>a.sort_order-b.sort_order||a.id-b.id),updates:saved.updates};}
@@ -546,6 +567,7 @@ async function loadDrafts(){
         const form=$('#update-form');
         form.elements.draft_id.value=d.id;
         form.elements.category.value=d.category||'Observation';
+        form.elements.published_at.value=dateTimeLocalValue(d.published_at||new Date());
         form.elements.title.value=d.title;
         form.elements.body.value=d.body;
         form.elements.images.value='';
@@ -593,6 +615,7 @@ function clearDraftEdit(){
   form.reset();
   form.elements.draft_id.value='';
   form.elements.images.value='';
+  form.elements.published_at.value=dateTimeLocalValue();
   $('#metric-rows').replaceChildren();
   $('#evolution-name').value='';
   $('#evolution-points').replaceChildren();
@@ -639,13 +662,16 @@ $('#faq-cancel').addEventListener('click',()=>{const f=$('#faq-form');f.reset();
 $('#save-draft').addEventListener('click',async()=>{
   const f=$('#update-form');
   try{
+    const science=collectScienceData();
+    validatePieChartTotals(science);
     const images=await prepareImages([...f.elements.images.files]);
     await post('save',{
       draft_id:f.elements.draft_id.value,
+      published_at:dateTimeUtcValue(f.elements.published_at.value),
       category:f.elements.category.value.trim(),
       title:f.elements.title.value.trim(),
       body:f.elements.body.value.trim(),
-      metrics:JSON.stringify(collectScienceData()),
+      metrics:JSON.stringify(science),
       images
     });
     clearDraftEdit();
@@ -660,13 +686,16 @@ $('#update-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget;
   try{
+    const science=collectScienceData();
+    validatePieChartTotals(science);
     const images=await prepareImages([...f.elements.images.files]);
     await post('publish',{
       draft_id:f.elements.draft_id.value,
+      published_at:dateTimeUtcValue(f.elements.published_at.value),
       category:f.elements.category.value.trim(),
       title:f.elements.title.value.trim(),
       body:f.elements.body.value.trim(),
-      metrics:JSON.stringify(collectScienceData()),
+      metrics:JSON.stringify(science),
       images
     });
     clearDraftEdit();
@@ -742,3 +771,4 @@ $('#reset-updates').addEventListener('click',async()=>{
 });
 if(accessCode)post('verifier').then(result=>$('#recommended-words').replaceChildren(...result.recommended.map(word=>{const tag=document.createElement('span');tag.textContent=word;return tag;}))).catch(()=>{accessCode='';sessionStorage.removeItem(codeKey);sessionStorage.removeItem('nova-access');});
 loadFeed();setInterval(loadFeed,30000);
+$('#update-published-at').value=dateTimeLocalValue();

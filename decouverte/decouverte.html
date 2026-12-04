@@ -145,6 +145,7 @@
       <canvas id="canvas" aria-label="Visualisation de la pulsation lumineuse"></canvas>
       <div class="oscilloscope-controls">
         <button id="signal-toggle" class="oscilloscope-control" type="button" aria-pressed="false">Pause</button>
+        <button id="signal-mute" class="oscilloscope-control is-active" type="button" aria-pressed="true">Son : muet</button>
         <div class="signal-speeds" role="group" aria-label="Vitesse du signal">
           <button class="oscilloscope-control" type="button" data-signal-speed="0.5" aria-pressed="false">0,5×</button>
           <button class="oscilloscope-control is-active" type="button" data-signal-speed="1" aria-pressed="true">1×</button>
@@ -210,6 +211,9 @@
                 <option value="Communication officielle"></option>
                 <option value="Protocole NOVA"></option>
               </datalist>
+            </label>
+            <label>Date et heure de publication<input id="update-published-at" name="published_at" type="datetime-local" required>
+              <span class="admin-field-help">Préremplie avec l’heure actuelle; tu peux la modifier avant de publier ou d’enregistrer le brouillon.</span>
             </label>
             <label>Titre<input name="title" required maxlength="180"></label>
             <label>Texte<textarea name="body" rows="6" required maxlength="10000"></textarea></label>
@@ -280,8 +284,8 @@
     <p>Dossier de découverte · Secteur 7</p>
   </footer>
   <script src="../js/header-loader.js?v=7"></script>
-  <script src="decouverte.js?v=6"></script>
+  <script src="decouverte.js?v=8"></script>
   <script type="module" src="cristal.js?v=10"></script>
-  <script src="batement.js?v=4"></script>
+  <script src="batement.js?v=5"></script>
 </body>
 </html>

@@ -142,6 +142,12 @@ function submitted_science(): array
         if (!in_array($type, $allowedTypes, true)) out(['error' => 'Type de graphique non pris en charge.'], 400);
         $points = $normalizePoints($chart['points'] ?? [], 12, true);
         if (!$points) continue;
+        if ($type === 'pie' || $type === 'doughnut') {
+            $total = array_sum(array_column($points, 'value'));
+            if ($total > 100 + 1e-9) {
+                out(['error' => 'La somme des valeurs d’un camembert ou d’un anneau ne peut pas dépasser 100 %.'], 400);
+            }
+        }
         $charts[] = [
             'title' => mb_substr(trim((string) ($chart['title'] ?? 'Graphique scientifique')), 0, 80),
             'type' => $type,
@@ -211,6 +217,20 @@ function check_access(PDO $db, array $terms): string
     return $code;
 }
 
+function submitted_publication_time(): string
+{
+    $value = trim((string) ($_POST['published_at'] ?? ''));
+    if ($value === '') return gmdate('Y-m-d H:i:s');
+
+    try {
+        $date = new DateTimeImmutable($value);
+    } catch (Throwable $error) {
+        out(['error' => 'La date et l’heure de publication sont invalides.'], 400);
+    }
+
+    return $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $q = $db->query("SELECT u.id,u.title,u.body,u.category,u.published_at,d.images_json,d.metrics_json FROM discovery_updates u LEFT JOIN discovery_update_details d ON d.update_id=u.id WHERE u.status='published' ORDER BY u.published_at DESC,u.id DESC LIMIT 50");
     $faq = $db->query('SELECT id,question,answer,sort_order FROM discovery_faq ORDER BY sort_order,id')->fetchAll();
@@ -244,7 +264,7 @@ if ($action === 'verifier') {
 }
 
 if ($action === 'drafts') {
-    $drafts = $db->query("SELECT u.id,u.title,u.body,u.category,u.created_at,d.images_json,d.metrics_json FROM discovery_updates u LEFT JOIN discovery_update_details d ON d.update_id=u.id WHERE u.status='draft' ORDER BY u.id DESC")->fetchAll();
+    $drafts = $db->query("SELECT u.id,u.title,u.body,u.category,u.created_at,u.published_at,d.images_json,d.metrics_json FROM discovery_updates u LEFT JOIN discovery_update_details d ON d.update_id=u.id WHERE u.status='draft' ORDER BY u.id DESC")->fetchAll();
     foreach ($drafts as &$draft) {
         $draft['images'] = json_decode((string) ($draft['images_json'] ?? '[]'), true) ?: [];
         $draft['metrics'] = json_decode((string) ($draft['metrics_json'] ?? '[]'), true) ?: [];
@@ -305,6 +325,7 @@ if ($action === 'faq_delete') {
 
 if ($action === 'save' || $action === 'publish') {
     $draftId = filter_var($_POST['draft_id'] ?? null, FILTER_VALIDATE_INT);
+    $publishedAt = submitted_publication_time();
     $metrics = submitted_science();
     $title = trim((string) ($_POST['title'] ?? ''));
     $body = trim((string) ($_POST['body'] ?? ''));
@@ -328,19 +349,19 @@ if ($action === 'save' || $action === 'publish') {
         if (!$check->fetchColumn()) out(['error' => 'Brouillon introuvable.'], 404);
 
         if ($action === 'publish') {
-            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=?,status='published',published_at=UTC_TIMESTAMP() WHERE id=? AND status='draft'");
+            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=?,status='published',published_at=? WHERE id=? AND status='draft'");
         } else {
-            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=? WHERE id=? AND status='draft'");
+            $stmt = $db->prepare("UPDATE discovery_updates SET title=?,body=?,category=?,published_at=? WHERE id=? AND status='draft'");
         }
 
-        $stmt->execute([$title, $body, $cat, $draftId]);
+        $stmt->execute([$title, $body, $cat, $publishedAt, $draftId]);
         save_update_details($db, (int) $draftId, $metrics);
         out(['ok' => true]);
     }
 
     $status = $action === 'publish' ? 'published' : 'draft';
     $stmt = $db->prepare('INSERT INTO discovery_updates(title,body,category,status,created_at,published_at) VALUES(?,?,?,?,UTC_TIMESTAMP(),?)');
-    $stmt->execute([$title, $body, $cat, $status, $status === 'published' ? gmdate('Y-m-d H:i:s') : null]);
+    $stmt->execute([$title, $body, $cat, $status, $publishedAt]);
     save_update_details($db, (int) $db->lastInsertId(), $metrics);
     out(['ok' => true]);
 }
@@ -359,7 +380,7 @@ if ($action === 'publish_draft') {
         out(['error' => 'Publication bloquée : corrigez le brouillon puis enregistrez-le à nouveau.', 'terms' => $found], 422);
     }
 
-    $s = $db->prepare("UPDATE discovery_updates SET status='published',published_at=UTC_TIMESTAMP() WHERE id=?");
+    $s = $db->prepare("UPDATE discovery_updates SET status='published',published_at=COALESCE(published_at,UTC_TIMESTAMP()) WHERE id=?");
     $s->execute([$id]);
     out(['ok' => true]);
 }
