@@ -1,4 +1,3 @@
-
 .crise {
   max-width: 900px;
   margin: 0 auto;
@@ -48,45 +47,28 @@
   scroll-margin-top: 100px;
 }
 
-.crise-communique {
-  padding: 1.5rem;
-  border-left: 4px solid var(--primary);
-  background: var(--panel);
-}
-.crise-signature { font-style: italic; color: var(--muted); }
-
 .crise-rumeur {
-  position: relative; /* pour placer le tampon dans le coin */
-  padding: 1.2rem 8rem 1.2rem 1.2rem; /* place à droite pour le tampon */
+  position: relative;
+  padding: 1.2rem 8rem 1.2rem 1.2rem;
   margin-top: 1rem;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
 
-/* Le tampon VRAI / FAUX (même style que les rapports officiels) */
 .crise-tampon {
   position: absolute;
   top: 1.2rem;
   right: 1.2rem;
-  transform: rotate(-8deg); /* légèrement penché, comme un vrai tampon */
+  transform: rotate(-8deg);
   padding: .3rem .9rem;
   font: 700 .85rem "JetBrains Mono", monospace;
   letter-spacing: .12em;
   text-transform: uppercase;
-  border: 3px double currentColor; /* double bordure de la couleur du texte */
+  border: 3px double currentColor;
   border-radius: 4px;
 }
 .crise-tampon.faux { color: #ff6b7a; }
 .crise-tampon.vrai { color: #7ee2a8; }
-
-.crise-preuves { list-style: none; }
-.crise-preuves li {
-  padding: 1.2rem;
-  margin-top: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.crise-lien { color: var(--primary); text-decoration: underline; }
 
 .crise-video {
   width: 100%;
@@ -111,12 +93,10 @@
 @media (max-width: 700px) {
   .crise h1 { font-size: 2.2rem; }
   .crise-resume { grid-template-columns: 1fr; }
-  /* Sur téléphone, le tampon passe au-dessus du texte */
   .crise-rumeur { padding-right: 1.2rem; }
   .crise-tampon { position: static; display: inline-block; margin-bottom: .8rem; }
 }
 
-/* ===== Bouton « Voir le dossier complet » ===== */
 .crise-ouvrir {
   margin-top: .5rem;
   padding: 0;
@@ -128,7 +108,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-/* Astuce : ce bloc invisible couvre toute la carte, donc on peut cliquer n'importe où dessus */
 .crise-ouvrir::after {
   content: "";
   position: absolute;
@@ -136,12 +115,11 @@
 }
 .crise-rumeur:hover { border-color: var(--primary); }
 
-/* ===== La fenêtre du dossier (popover) ===== */
 .crise-dossier {
   width: min(820px, 94vw);
   max-height: 90vh;
-  overflow-y: auto; /* on peut faire défiler si le dossier est long */
-  margin: auto; /* centrée dans l'écran */
+  overflow-y: auto;
+  margin: auto;
   padding: 2rem;
   border: 1px solid var(--line);
   border-top: 6px solid var(--primary);
@@ -150,10 +128,8 @@
   color: var(--text);
   font-size: 1.15rem;
 }
-/* Le fond assombri derrière la fenêtre */
 .crise-dossier::backdrop { background: rgba(0, 6, 35, .85); }
 
-/* Haut de la fenêtre : titre, tampon, croix */
 .dossier-entete {
   display: flex;
   align-items: flex-start;
@@ -164,7 +140,7 @@
 .dossier-entete div { flex: 1; }
 .dossier-org { font-size: .7rem; color: var(--muted); margin-bottom: .3rem; }
 .dossier-entete h2 { font-size: 2rem; line-height: 1.1; }
-.dossier-entete .crise-tampon { position: static; margin-top: .5rem; } /* ici le tampon n'est plus dans un coin */
+.dossier-entete .crise-tampon { position: static; margin-top: .5rem; }
 .dossier-fermer {
   border: 0;
   background: none;
@@ -174,10 +150,8 @@
 }
 .dossier-fermer:hover { color: var(--text); }
 
-/* Chaque partie du dossier */
 .crise-dossier section { padding-top: 1.5rem; }
 .crise-dossier h3 { font-size: 1.6rem; margin-bottom: .3rem; }
-.crise-dossier h4 { font-size: 1.25rem; font-family: "Bebas Neue", sans-serif; font-weight: 400; }
 .crise-dossier p { margin-bottom: .6rem; }
 
 @media (max-width: 700px) {
@@ -185,3 +159,14 @@
   .dossier-entete { flex-wrap: wrap; }
   .dossier-entete h2 { font-size: 1.6rem; }
 }
+
+.crise-pdf {
+  display: block;
+  width: 100%;
+  height: 80vh;
+  margin: 1rem 0 .6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.crise-pdf-lien { color: var(--primary); text-decoration: underline; }

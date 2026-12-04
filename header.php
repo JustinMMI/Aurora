@@ -12,6 +12,7 @@
     <a href="#" data-header-link="eva">Suivi EVA</a>
     <a href="#" data-header-link="discovery">Découverte NOVA</a>
     <a href="#" data-header-link="about">À propos</a>
+    <a href="#" class="btn btn-sm btn-crise" data-header-link="crisis">Centre de crise</a>
     <a href="#" class="btn btn-sm" data-header-link="reports">Rapports Officiels</a>
     <button class="admin-auth" type="button" data-admin-auth>Accès cellule</button>
   </nav>
