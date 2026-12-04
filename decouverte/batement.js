@@ -13,21 +13,25 @@ const canvas = document.getElementById("canvas"),
 	}),
 	dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-pixelRatio = window.devicePixelRatio;
-sizeOnScreen = canvas.getBoundingClientRect();
-canvas.width = sizeOnScreen.width * pixelRatio;
-canvas.height = sizeOnScreen.height * pixelRatio;
-canvas.style.width = canvas.width / pixelRatio + "px";
-canvas.style.height = canvas.height / pixelRatio + "px";
-c.fillStyle = "#02091e";
-c.fillRect(0, 0, canvas.width, canvas.height);
-c.strokeStyle = "#86fff6";
-c.beginPath();
-c.moveTo(0, canvas.height / 2);
-c.lineTo(canvas.width, canvas.height / 2);
-c.stroke();
+const resizeCanvas = () => {
+	pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+	sizeOnScreen = canvas.getBoundingClientRect();
+	if (!sizeOnScreen.width || !sizeOnScreen.height) return;
+	canvas.width = Math.round(sizeOnScreen.width * pixelRatio);
+	canvas.height = Math.round(sizeOnScreen.height * pixelRatio);
+	c.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+	c.fillStyle = "#02091e";
+	c.fillRect(0, 0, sizeOnScreen.width, sizeOnScreen.height);
+	c.strokeStyle = "#86fff6";
+	c.beginPath();
+	c.moveTo(0, sizeOnScreen.height / 2);
+	c.lineTo(sizeOnScreen.width, sizeOnScreen.height / 2);
+	c.stroke();
+};
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+new ResizeObserver(resizeCanvas).observe(canvas);
 
 const resumeAudio = () => {
 	ac.resume().then(() => {
@@ -111,9 +115,9 @@ const draw = () => {
 	}));
 	const displaySpeed = 4;
 	displayOffset = (displayOffset + (displaySpeed / 100) * ac.sampleRate * elapsed) % waveformData.length;
-	segmentWidth = canvas.width / analyser.frequencyBinCount;
+	segmentWidth = (canvas.width / pixelRatio) / analyser.frequencyBinCount;
 	c.fillStyle = "rgba(2, 9, 30, 0.22)";
-	c.fillRect(0, 0, canvas.width, canvas.height);
+	c.fillRect(0, 0, canvas.width / pixelRatio, canvas.height / pixelRatio);
 	c.strokeStyle = "#86fff6";
 	c.beginPath();
 	for (let i = 1; i < analyser.frequencyBinCount; i += 1) {
@@ -124,7 +128,7 @@ const draw = () => {
 		let sampleFraction = samplePosition - sampleIndex;
 		let sample = waveformData[sampleIndex] * (1 - sampleFraction) + waveformData[nextSampleIndex] * sampleFraction;
 		let v = (128 + (sample - 128) * heartbeatAmplitude) / 128.0;
-		let y = (v * canvas.height) / 2;
+		let y = (v * canvas.height / pixelRatio) / 2;
 		if (i === 1) c.moveTo(x, y);
 		else c.lineTo(x, y);
 	}
